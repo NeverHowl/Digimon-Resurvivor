@@ -7,7 +7,7 @@
   if(window.DR_DEMO&&window.DR_DEMO.ids&&typeof v==='string'){const m=v.match(/assets\/digimon\/([^\/]+)\//);if(m&&!window.DR_DEMO.ids.includes(m[1].replace(/_v014fd$/,''))&&!/^(poweredmugendramon)$/.test(m[1]))return}
   if(typeof v==='string'&&/assets\/digimon\/mugendramon\//.test(v)&&!this.__idFb){this.__idFb=1;this.addEventListener('error',()=>{const fb=v.replace(/(assets\/digimon\/)(.*)/,(m,a,rest)=>a+rest.replace(/mugendramon/g,'poweredmugendramon'));d.set.call(this,fb)},{once:true})}
   d.set.call(this,v)}})}
-const DR_VERSION='0.18.34',DR_BUILD_LABEL='Leomon fall buff',DR_TITLE='디지몬 RE:서바이버 v.'+DR_VERSION,DR_BADGE='BUILD v.'+DR_VERSION+' · '+DR_BUILD_LABEL;
+const DR_VERSION='0.18.37',DR_BUILD_LABEL='Element Stacks & FX',DR_TITLE='디지몬 RE:서바이버 v.'+DR_VERSION,DR_BADGE='BUILD v.'+DR_VERSION+' · '+DR_BUILD_LABEL;
 let evoQuiet=0; // >0 while a practice trial is being assembled: its setup evolutions are silent
 if(!window.DR_SPRITE_DATA){const n=document.getElementById('gameErrorNotice');if(n){n.hidden=false;n.textContent='sprite_data.js 파일을 불러오지 못했습니다. patch.js와 같은 폴더에 함께 올렸는지 확인한 뒤 새로고침해 주세요.'}throw new Error('sprite_data.js missing')}
 const $=s=>document.querySelector(s), clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), rnd=(a,b)=>a+Math.random()*(b-a), dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -25077,6 +25077,749 @@ drawChar=function(c,isActive){
   ctx.globalAlpha=1;g27FxBlit('ouryumon_weapon',m?m.x+Math.cos(a+1.0)*46:c.x,(m?m.y-20+Math.sin(a+1.0)*34:c.y)+Math.sin(g27Clock*4)*3,a,{len:170,axb:.5,ayb:.5});return}
  return G27_drawChar(c,isActive)};
 const G27_draw=draw;draw=function(){G27_draw();g27Draw()};
+// ===== v0.18.35 · 샤우트몬 / 가무드라몬 신규 계통 (11폼) =====
+//  · 등록: G27 모듈과 같은 방식(charDefs 생성 → 에셋 → 단계/속성 → 진화/패시브/태그).
+//  · 진화: 성장 정체 = 중간 단계 건너뛰기 진화(기존 evoStageCost 합산: 샤우트몬→오메가 215, 아레스타드라몬→도르빅크몬 315).
+//  · Q는 SHMQ 블록(시간정지 연출형). 모든 수치는 임시값(SHM_* 표). 이 모듈은 증강 블록(AUG)보다 안쪽 래퍼여야 한다.
+const SHM_NEW=['shoutmon','omegashoutmon','shoutmondx','shoutmonx4','shoutmonx4k','shoutmonx7','gumdramon','arresterdramon','arresterdramonsm','arresterdramonbs','dorbickmon'];
+const SHM_SET=new Set(SHM_NEW);
+const SHM_SH=new Set(['shoutmon','omegashoutmon','shoutmondx']),SHM_XL=new Set(['shoutmonx4','shoutmonx4k','shoutmonx7']),SHM_GUM=new Set(['gumdramon','arresterdramon','arresterdramonsm','arresterdramonbs']);
+const SHM_STAGE={shoutmon:0,shoutmonx4:1,shoutmonx4k:2,omegashoutmon:2,shoutmondx:3,shoutmonx7:3,gumdramon:0,arresterdramon:1,arresterdramonsm:2,arresterdramonbs:3,dorbickmon:3};
+const SHM_NAMES={shoutmon:'샤우트몬',omegashoutmon:'오메가샤우트몬',shoutmondx:'샤우트몬 DX',shoutmonx4:'샤우트몬 X4',shoutmonx4k:'샤우트몬 X4K',shoutmonx7:'샤우트몬 X7',gumdramon:'가무드라몬',arresterdramon:'아레스타드라몬',arresterdramonsm:'슈페리얼 모드',arresterdramonbs:'브레이브 스내처',dorbickmon:'도르빅크몬'};
+const SHM_EL={shoutmon:['fire'],omegashoutmon:['fire','light'],shoutmondx:['fire','light'],shoutmonx4:['physical'],shoutmonx4k:['physical'],shoutmonx7:['physical','light'],gumdramon:['physical'],arresterdramon:['physical'],arresterdramonsm:['physical'],arresterdramonbs:['physical','light'],dorbickmon:['fire','earth']};
+// 임시: 속성(디지털) 분류는 기획안에 없어 가안. 샤우트몬 계열 백신 / 가무드라몬 계열 바이러스.
+const SHM_ROOT_DEF={
+ shoutmon:{hp:960,atk:100,def:16,agi:112,digital:'vaccine',melee:true,attackCd:.78,range:100,arc:1.32,scale:.50},
+ gumdramon:{hp:1000,atk:100,def:18,agi:104,digital:'virus',melee:true,attackCd:.84,range:98,arc:1.35,scale:.50}
+};
+const SHM_PARTS={shoutmon:['attack1','attack2','skill1','walk1','walk2'],omegashoutmon:['attack1','attack2','skill1','walk1','walk2'],shoutmondx:['attack1','attack2','skill1','skill2','walk1','walk2'],shoutmonx4:['attack1','attack2','skill1','skill2','walk1','walk2'],shoutmonx4k:['attack1','attack2','skill1','skill2','walk1','walk2'],shoutmonx7:['attack1','attack2','skill1','skill2','walk1','walk2'],gumdramon:['attack1','attack2','skill1','skill2','walk1','walk2'],arresterdramon:['attack1','attack2','skill1','skill2','walk1','walk2'],arresterdramonsm:['attack1','attack2','skill1','skill2','walk1','walk2'],arresterdramonbs:['attack1','skill1','skill2','walk1','walk2'],dorbickmon:['attack1','attack2','skill1','skill2','walk1','walk2']};
+const shmRoot=f=>SHM_SH.has(f)||SHM_XL.has(f)?'shoutmon':'gumdramon';
+for(const f of SHM_NEW){
+ const i=SHM_STAGE[f],d=SHM_ROOT_DEF[shmRoot(f)],out={...d,name:SHM_NAMES[f]};
+ for(const k of ['hp','atk','def'])out[k]=v092Round5(d[k]*({hp:V092_RATIOS,atk:V092_ATK,def:V092_DEF}[k][i]));
+ for(const k of ['physical','fire','cold','nature','electric','wind','earth','light','dark'])out[k]=0;
+ SHM_EL[f].forEach((el,n)=>{out[el]=v092Round5((n?100:130)*V092_ELEMENT[i])});
+ out.agi=d.agi+i*9;out.attackCd=Math.max(.48,d.attackCd-i*.065);
+ out.range=d.range+i*9;out.scale=d.scale+[0,.16,.23,.32][i];
+ charDefs[f]=out;
+ V5_ASSETS[f]=f+'/'+f;V014_STAGE[f]=i;
+ V014_NATIVE[f]=SHM_EL[f].slice();V109_IDENTITIES[f]=SHM_EL[f].slice();V012_SKILL_ELEMENTS[f]=SHM_EL[f].slice();
+ V06_ROOKIE.delete(f);V06_CHAMPION.delete(f);V06_PERFECT.delete(f);
+ if(i===0)V06_ROOKIE.add(f);else if(i===1)V06_CHAMPION.add(f);else if(i===2)V06_PERFECT.add(f);
+ {const idle=new Image();idle.src=`assets/digimon/${f}/${f}_right.png?v=0185`;imgs[f+'_right']=idle;imgs[f+'_left']=idle;V014F_IDLE_INDEX[f]=['right'];RE_ONE_SIDE.add(f);
+  const frames=v106Frames[f]=Object.create(null);V014F_FRAME_INDEX[f]={};
+  for(const part of SHM_PARTS[f]){const im=new Image();im.src=`assets/digimon/${f}/animation/${f}_${part}_right.png?v=0185`;frames[part]={right:im};V014F_FRAME_INDEX[f][part]=['right']}
+  const cut=new Image();cut.src=`assets/digimon/${f}/ult/${f}_ult.png?v=0185`;v106Cutins[f]=cut}
+}
+for(const id of ['shoutmon','gumdramon'])if(!STARTER_IDS.includes(id))STARTER_IDS.push(id);
+// ---- 진화 ----
+const shmPhys=c=>(c?.v109ElementPoints?.physical||0)+(v051EnsureInvest(c).physical||0);
+const shmFireEarth=c=>(c?.v109ElementPoints?.fire||0)+(c?.v109ElementPoints?.earth||0)+(v051EnsureInvest(c).fire||0)+(v051EnsureInvest(c).earth||0);
+V5_EVO.shoutmon=[['omegashoutmon','정규 · 성숙기 건너뛰기 진화'],['shoutmonx4','분기 · 물리 투자 3점 이상']];
+V5_EVO.omegashoutmon=[['shoutmondx','정규 · 음파']];V5_EVO.shoutmondx=[];
+V5_EVO.shoutmonx4=[['shoutmonx4k','분기 · 연속 검기']];V5_EVO.shoutmonx4k=[['shoutmonx7','분기 · 연속 검기']];V5_EVO.shoutmonx7=[];
+V5_EVO.gumdramon=[['arresterdramon','정규 · 회전 강타']];
+V5_EVO.arresterdramon=[['arresterdramonsm','정규 · 회전 강타'],['dorbickmon','분기 · 화염·땅 투자 합 3점 이상 · 완전체 건너뛰기']];
+V5_EVO.arresterdramonsm=[['arresterdramonbs','정규 · 회전 몹몰이']];V5_EVO.arresterdramonbs=[];V5_EVO.dorbickmon=[];
+const SHM_options=v5EvoOptions;
+v5EvoOptions=function(c){const out=SHM_options(c);
+ if(c?.form==='shoutmon')for(const o of out)if(o.id==='shoutmonx4'){const n=shmPhys(c);o.ok=n>=3;o.why=`분기 · 물리 투자 ${Math.min(n,3)}/3`}
+ if(c?.form==='arresterdramon')for(const o of out)if(o.id==='dorbickmon'){const n=shmFireEarth(c);o.ok=n>=3;o.why=`분기 · 화염·땅 투자 합 ${Math.min(n,3)}/3 (완전체 건너뛰기)`}
+ return out};
+const SHM_root0=baseStarterFor;baseStarterFor=function(c){const id=c?.form||c;return SHM_SET.has(id)?shmRoot(id):SHM_root0(c)};
+memPathCache.clear();
+// ---- 스타터 메타 / 텍스트 ----
+Object.assign(defaultSub,{shoutmon:'fireBolt',gumdramon:'breakShot'});
+Object.assign(defaultPassive,{shoutmon:'attackInstinct',gumdramon:'attackInstinct'});
+const SHM_E_TEXT={
+ shoutmon:'E 커서 방향 음파 투사체 → 이후 4초간 1초마다 본체 중심 원형 잔향 파동 · CD 6.5초 · 투사체 화염 1스택, 잔향은 화염 스택이 없는 적에게만 +1',
+ omegashoutmon:'E 음파 투사체 + 5초 잔향 · 잔향마다 커서 방향 약한 음파 투사체 1개 추가 · CD 6.5초 · 투사체 화염 2스택, 추가 투사체·잔향 규칙 동일(투사체당 적 1회 +1)',
+ shoutmondx:'E 음파 투사체 + 6초 잔향 · 잔향마다 4방향 약한 음파 발사, 화면 경계에서 반사하며 적 재타격 · CD 7초 · 투사체 화염 3스택, 추가 투사체 타격당 +1(투사체당 적 1회)',
+ shoutmonx4:'E 거대한 검을 휘둘러 전방 1단 검기 · CD 6초 · 물리 2스택',
+ shoutmonx4k:'E 연속 3단 검기 · CD 6.5초 · 검기당 물리 1스택',
+ shoutmonx7:'E 연속 5단 검기 후 검을 내려찍어 강력한 범위 공격 · CD 7.5초 · 1·3타 물리 1스택, 내려찍기 물리 2스택',
+ gumdramon:'E 회전하며 이동, 접촉한 적에게 피해+넉백 · 종료 또는 E 재시전 시 바닥을 내려쳐 원형 충격파 · CD 7초 · 충격파 물리 1스택(회전은 스택 없음)',
+ arresterdramon:'E 회전 반경·지속시간·피해 증가 · 충격파 강화 · CD 7초 · 충격파 물리 2스택',
+ arresterdramonsm:'E 회전 중 이동속도 +20% · 실제 회전 시간에 비례해 마무리 충격파 피해·범위 증가(최대 +40%) · CD 7.5초 · 충격파 물리 3스택',
+ arresterdramonbs:'E 회전 중 이동속도 +40% · 닿는 일반 적을 끌고 이동(몹몰이, 보스 제외) · 종료 시 포획 해제 후 충격파 · CD 8초 · 충격파 물리 4스택',
+ dorbickmon:'E 화염검 지면 강타 → 전방 긴 균열 → 화염 기둥 순차 분출 → 화염 장판 남김 · CD 7.5초 · 강타 화염+어둠 1스택, 기둥 화염 1스택, 장판 3·7틱 어둠 / 5틱 화염 1스택'
+};
+for(const f of SHM_NEW)V014FC_E_DETAIL[f]=SHM_E_TEXT[f];
+Object.assign(STARTER_META,{
+ shoutmon:{role:'화염 · 음파/잔향',desc:'음파 투사체와 이어지는 잔향 파동. 정규는 성숙기를 건너뛰어 오메가샤우트몬으로, 물리 투자 3점 이상이면 X4 분기.',e:'음파 → 잔향',q:'준비 중',evo:['샤우트몬','오메가샤우트몬','샤우트몬 DX']},
+ gumdramon:{role:'물리 · 회전/강타',desc:'회전하며 돌진하고 마무리 충격파를 내리친다. 화염·땅 투자 3점 이상이면 아레스타드라몬에서 도르빅크몬으로 분기.',e:'회전 → 충격파',q:'준비 중',evo:['가무드라몬','아레스타드라몬','슈페리얼 모드','브레이브 스내처']}
+});
+// ---- 패시브: 열정 / 디지크로스 / 관성 / 지맥의 힘 ----
+const SHM_TRAITS={
+ passion:['열정','10레벨마다 지속시간 증가, 지속시간 증가량에 비례해 공격력 증가'],
+ dcross:['디지크로스','같은 단계·공통 시너지 태그의 동료와 조그레스 가능, 조그레스 시 공격력 증가'],
+ inertia:['관성','스킬을 쓰지 않는 동안 이동한 거리에 비례해 다음 E 피해 증가'],
+ ley:['지맥의 힘','1초마다 주변 적을 추적해 용암 폭발을 자동 소환 (적이 1체뿐이면 추적 1회 → 랜덤 2회 반복) · 폭발에 맞을 때마다 화염 1스택']
+};
+const SHM_TRAIT_MAX={passion:3,dcross:3,inertia:4,ley:1};
+for(const [k,[n,d]] of Object.entries(SHM_TRAITS)){V011_TRAIT_NAMES[k]=n;V5_TRAITS[k]={name:n,desc:d,per:{}};V180_TRAIT_MAX[k]=SHM_TRAIT_MAX[k]}
+for(const f of SHM_NEW){const k=SHM_SH.has(f)?'passion':SHM_XL.has(f)?'dcross':f==='dorbickmon'?'ley':'inertia';V011_FORM_TRAIT[f]={key:k,lv:1};V5_FORM_TRAIT[f]=k}
+const SHM_PASSION_DUR=[.10,.20,.30],SHM_PASSION_ATK=.15,SHM_PASSION_ATK_CAP=.30;   // 임시: 10레벨마다 지속시간 / 지속시간 1당 공격력 / 상한
+const SHM_DC_ATK=[.06,.09,.12],SHM_DC_CAP=.24,SHM_DC_MAXN=3;                       // 임시: 디지크로스 도달 폼 기준 공격력, 개체 상한
+const SHM_INERTIA=[.10,.20,.30,.40],SHM_INERTIA_CAP=2.0;                           // 임시: 단계별 목표 / 누적 상한 배수
+const SHM_DREF_CYCLE={gumdramon:4.5,arresterdramon:4,arresterdramonsm:4,arresterdramonbs:4,dorbickmon:7.5};
+V011_PASSIVE_DETAIL.passion=()=>`10레벨마다 지속시간 +10%/20%/30%(Lv.1/2/3). 지속시간 증가량의 15%만큼 공격력 증가(최대 +30%). 분기 후에도 이전 레벨이 유지됩니다.`;
+V011_PASSIVE_DETAIL.dcross=()=>`같은 단계이고 공통 시너지 태그(형태·시리즈·소속)가 있는 동료와 조그레스 가능. 조그레스 진화 시 공격력 +6%/9%/12%(Lv.1/2/3, 도달 폼 기준, 합계 최대 +24%). X7은 추가 조그레스 불가.`;
+V011_PASSIVE_DETAIL.inertia=()=>`스킬을 쓰지 않고 이동한 거리에 비례해 다음 E 피해 증가. 기본 이동속도로 쉬지 않고 쿨다운마다 사용 시 목표 +10%/20%/30%/40%(Lv.1~4), 최대 목표의 2배까지 저장.`;
+V011_PASSIVE_DETAIL.ley=()=>`1초마다 본체 주변 무작위 위치에 용암 폭발 1개 자동 소환. 일반 E 대표 타격의 약 55% 피해, 범위 스탯 반영, 적에게만 피해.`;
+const SHM_bonuses=v011Bonuses;
+v011Bonuses=function(c){const b=SHM_bonuses(c);const lv=Math.min(3,b.s?.passion||0);if(lv>0)b.duration+=b.n*SHM_PASSION_DUR[lv-1];return b};
+const SHM_calc=calc;
+calc=function(c,co){let v=SHM_calc(c,co);if(!c||!co||!SHM_SET.has(c.form))return v;
+ if(c.shmDcAtk)v*=1+c.shmDcAtk;
+ if(v011TraitState(c).passion)v*=1+Math.min(SHM_PASSION_ATK_CAP,SHM_PASSION_ATK*Math.max(0,v115DurationMul(c)-1));
+ return v};
+// ---- 디지크로스 (조그레스: 같은 단계 + 공통 시너지 태그, 능력치 계승 없음, X7 불가) ----
+const shmNotDown=p=>!(typeof ldDown!=='undefined'&&ldDown.has(p));
+function shmTagSet(c){const out=new Set();for(const t of Object.keys(synPts(synPathOf(c)))){const d=SYN_TAGS[t];if(d&&d.c!=='특수')out.add(t)}return out}
+function shmDcNext(c){return c?.form==='shoutmonx4'?'shoutmonx4k':c?.form==='shoutmonx4k'?'shoutmonx7':null}
+function shmDcOK(c,p){
+ if(!c||!p||p===c||p.dead||c.dead||!party.includes(p)||!party.includes(c)||!shmNotDown(p))return false;
+ if(!shmDcNext(c)||(c.shmDcN||0)>=SHM_DC_MAXN)return false;
+ if(c.form==='shoutmonx7'||p.form==='shoutmonx7')return false;
+ const a=V014_STAGE[c.form],b=V014_STAGE[p.form];if(typeof a!=='number'||a!==b)return false;
+ const mine=shmTagSet(c);for(const t of shmTagSet(p))if(mine.has(t))return true;return false}
+const SHM_fusionOpts=v15FusionOptions;
+v15FusionOptions=function(c){const out=SHM_fusionOpts(c);
+ if(c&&!c.dead&&shmDcNext(c))for(const p of party)if(shmDcOK(c,p))out.push({id:shmDcNext(c),partner:p,dc:true});
+ return out};
+function shmDcFuse(c,p,id){
+ const oldEp=c.ep,donorRelics=[...v107Relics(p)],leader=activeChar();
+ party.splice(party.indexOf(p),1);v177KeepActive(leader===p?c:leader);
+ evolve(c,id);c.ep=oldEp;
+ // 능력치·투자점·태그 계승은 하지 않는다(기획: 디지크로스는 계승 방식 삭제). 유물은 빈 슬롯으로 옮기고 남으면 보관함으로.
+ for(let i=v107Relics(p).length-1;i>=0;i--)v107RemoveRelic(p,i);
+ for(const r of donorRelics){if(v107Relics(c).length<4&&v107Eligible(c,r))v107Equip(c,r);else v107Stash.push({owner:p,relic:r})}
+ const lv=Math.min(3,Math.max(1,v011TraitState(c).dcross||1));
+ c.shmDcAtk=Math.min(SHM_DC_CAP,(c.shmDcAtk||0)+SHM_DC_ATK[lv-1]);c.shmDcN=(c.shmDcN||0)+1;
+ v091Refresh(c);c.hp=c.maxHp;
+ showMsg(`${c.name} 디지크로스! 공격력 +${Math.round(SHM_DC_ATK[lv-1]*100)}% (누적 +${Math.round(c.shmDcAtk*100)}%)`,2100);
+ closeModal();if(statusOpen)renderStatus()}
+const SHM_fuse=v15Fuse;
+v15Fuse=function(c,p,id){
+ if(c&&SHM_XL.has(c.form)&&id===shmDcNext(c)&&shmDcOK(c,p)&&v15FusionOptions(c).some(o=>o.dc&&o.id===id&&o.partner===p))return shmDcFuse(c,p,id);
+ return SHM_fuse(c,p,id)};
+// ---- 상태 / 공용 ----
+let shmClock=0,shmQ=[],shmWaves=[],shmFx=[],shmFields=[],shmVents=[],shmLeyT=1,shmLayer=-1,shmFxVolOut=null;
+function shmLater(c,d,fn){shmQ.push({t:d,c,form:c.form,fn})}
+function shmAsE(c,fn){const prev=AUG.ctx;AUG.ctx={type:'E',c,id:AUG.castSeq};try{return fn()}finally{AUG.ctx=prev}}
+const shmRaw=(c,co,mul=1)=>v092RawE(c,co)*mul;
+function shmHit(c,e,raw,el,n=0){if(e.dead)return;shmSpark(e,el);shmAsE(c,()=>{v092Hit(e,c,raw,el,0);if(e.dead)return;if(Array.isArray(n)){for(const [k,m] of n)if(m>0)applyStatus(e,k,m,c)}else if(n>0)applyStatus(e,el,n,c)})}
+const shmHas2=c=>!!v106Frames[c.form]?.skill2?.right;
+function shmPose(c,t1,t2){c.v106Action={kind:'skill',t:t1+t2,second:t2}}
+const shmBody=c=>({x:c.x,y:c.y-14});
+function shmView(){const z=camera.zoom||1,hx=W/(2*z),hy=H/(2*z);return{l:camera.x-hx,r:camera.x+hx,t:camera.y-hy,b:camera.y+hy}}
+function shmFxAdd(o){if(shmFx.length>320)shmFx.shift();shmFx.push({age:-(o.delay||0),...o})}
+function shmBaseSpeed(f){return 205*(1+((charDefs[f]?.agi||100)-100)*.0025)}
+const shmInertiaLv=c=>Math.min(4,v011TraitState(c).inertia||0);
+function shmDref(c){return shmBaseSpeed(c.form)*(SHM_DREF_CYCLE[c.form]||4)}
+function shmInertiaMul(c){const lv=shmInertiaLv(c);if(!lv)return 1;return 1+SHM_INERTIA[lv-1]*Math.min(SHM_INERTIA_CAP,(c.shmIn||0)/shmDref(c))}
+function shmInertiaTake(c){const m=shmInertiaMul(c);c.shmIn=0;return m}
+// ---- E 진입 ----
+const SHM_skillE=skillE;
+skillE=function(c,...args){
+ if(!SHM_SET.has(c?.form))return SHM_skillE(c,...args);
+ if(c.dead||paused||ultimateState||v111Evolution||c!==activeChar())return;
+ if(c.shmSpin){shmSpinEnd(c,true);return}                 // 재시전: 새 E 사용이 아님
+ if(c.skillCd>0||c.shmSeq||c.shmBusy||c.shmSlam)return;
+ c.rgPendingAttack=null;c.v106PendingAttack=null;c.shmLayer=r173Map.layer;
+ const f=c.form;
+ if(SHM_SH.has(f))return shmSonicCast(c);
+ if(SHM_XL.has(f))return shmSlashCast(c);
+ if(SHM_GUM.has(f))return shmSpinStart(c);
+ return shmFissureCast(c)};
+// ---- 샤우트몬 계열: 음파 + 잔향 ----
+const SHM_SONIC={
+ shoutmon:{r:190,arc:1.33,co:{atk:.40,fire:1.20},eDur:4,eR:120,eCo:{atk:.14,fire:.45},cd:6.5},
+ omegashoutmon:{r:230,arc:1.33,co:{atk:.60,fire:1.45,light:.60},eDur:5,eR:150,eCo:{atk:.20,fire:.50,light:.20},wCo:{atk:.10,fire:.25,light:.10},wR:44,wSpeed:460,wLife:1.1,wN:1,cd:6.5},
+ shoutmondx:{r:270,arc:1.33,co:{atk:.70,fire:1.75,light:.75},eDur:6,eR:165,eCo:{atk:.22,fire:.58,light:.22},wCo:{atk:.08,fire:.22,light:.08},wR:38,wSpeed:480,wLife:2.4,wN:4,reflect:true,cd:7}
+};
+const SHM_MAIN_SPEED=560,SHM_MAIN_R=.30,SHM_MAIN_DIST=1.6; // 첫 음파 투사체(임시): 속도 · 반경(기존 부채꼴 r 대비) · 사거리(기존 r 대비)
+const SHM_WAVE_MAX=60,SHM_WAVE_REHIT=.45;
+function shmSonicCast(c){
+ const P=SHM_SONIC[c.form],d=shmHas2(c)?.2:0;
+ c.skillCd=tyrCooldown(c,P.cd);shmPose(c,d,.3);c.shmBusy=true;c.shmBusyT=shmClock+d+.2;
+ const fire=()=>{c.shmBusy=false;
+  const aim=g27Aim(c),b=shmBody(c),sc=v104SkillScale(c),r=P.r*sc,raw=shmRaw(c,P.co);
+  if(shmWaves.length>=SHM_WAVE_MAX)shmWaves.shift();
+  shmWaves.push({k:'sonic',c,x:b.x+aim.x*20,y:b.y+aim.y*20,vx:aim.x*SHM_MAIN_SPEED,vy:aim.y*SHM_MAIN_SPEED,r:SHM_MAIN_RAD[c.form]*sc,n:SHM_MAIN_N[c.form],stk:SHM_MAIN_STK[c.form],life:r*SHM_MAIN_DIST/SHM_MAIN_SPEED,raw,reflect:false,rc:0,hit:new Map(),once:true,col:'#ffb347',el:'fire',main:true});
+  shmFxAdd({k:'gring',x:b.x,y:c.y,r:r*.35,total:.35,col:'#ffd39a'});playSkillHit(.55);
+  const dur=P.eDur*v115DurationMul(c);c.shmEcho={t:dur,tick:1,P}};
+ if(d>0)shmLater(c,d,fire);else fire()}
+function shmWaveAdd(c,x,y,a,P,raw){
+ if(shmWaves.length>=SHM_WAVE_MAX)shmWaves.shift();
+ shmWaves.push({k:'sonic',c,x,y,vx:Math.cos(a)*P.wSpeed,vy:Math.sin(a)*P.wSpeed,r:P.wR*v104SkillScale(c),n:3,stk:1,life:P.wLife,raw,reflect:!!P.reflect,rc:0,hit:new Map(),col:P.reflect?'#ffe39a':'#ffb347'})}
+function shmEchoTick(c,dt){
+ const s=c.shmEcho;if(!s)return;s.t-=dt;s.tick-=dt;
+ if(s.tick<=0&&s.t>-.001){s.tick+=1;const P=s.P,b=shmBody(c),r=P.eR*v104SkillScale(c),raw=shmRaw(c,P.eCo);
+  for(const e of g27Live())if(Math.hypot(e.x-b.x,e.y-b.y)<r+v101EnemyHitRadius(e))shmHit(c,e,raw,'fire',v105Value(e,'fire')===0?1:0);
+  shmEchoFx(c,b,r,c.form);playSkillHit(.3);
+  if(P.wCo){const aim=g27Aim(c),wraw=shmRaw(c,P.wCo);
+   for(let j=0;j<P.wN;j++)shmWaveAdd(c,b.x,b.y,aim.a+j*Math.PI/2,P,wraw)}}
+ if(s.t<=0)c.shmEcho=null}
+// ---- 샤우트몬 X 계열: 연속 검기 (E 1회) ----
+const SHM_SLASH={
+ shoutmonx4:{n:1,co:{atk:.50,physical:1.60},stk:[2],cd:6},
+ shoutmonx4k:{n:3,co:{atk:.24,physical:.75},stk:[1,1,1],cd:6.5},
+ shoutmonx7:{n:5,co:{atk:.17,physical:.40,light:.15},stk:[1,0,1,0,0],slam:{atk:.55,physical:1.20,light:.40},sr:230,cd:7.5}
+};
+const SHM_SLASH_GAP=.44,SHM_SLASH_PRE=.10,SHM_SLASH_POST=.14;
+function shmSlashCast(c){
+ const P=SHM_SLASH[c.form],aim=g27Aim(c),n=P.n,mul=1;
+ c.skillCd=tyrCooldown(c,P.cd);c.shmSeq=true;
+ const total=n*SHM_SLASH_GAP+(P.slam?.62:.1);c.shmSeqT=shmClock+total+.4;
+ const dx=aim.x,dy=aim.y,a=aim.a;
+ for(let k=0;k<n;k++){
+  shmLater(c,k*SHM_SLASH_GAP,()=>shmPose(c,SHM_SLASH_PRE,SHM_SLASH_POST));
+  shmLater(c,k*SHM_SLASH_GAP+SHM_SLASH_PRE,()=>{
+   const b=shmBody(c),raw=shmRaw(c,P.co,mul),r=62*v104SkillScale(c);
+   if(shmWaves.length>=SHM_WAVE_MAX)shmWaves.shift();
+   shmWaves.push({k:'slash',c,x:b.x+dx*40,y:b.y+dy*40,vx:dx*900,vy:dy*900,a,r,life:.6,raw,reflect:false,rc:0,hit:new Map(),once:true,stk:(P.stk&&P.stk[k])||0,col:P.slam?'#fff3b0':'#cfe6ff',el:'physical'});
+   playSkillHit(.4)})}
+ if(P.slam){const t0=n*SHM_SLASH_GAP;
+  shmLater(c,t0,()=>shmPose(c,.18,.34));
+  shmLater(c,t0+.18,()=>{
+   const b=shmBody(c),sc=v104SkillScale(c),R=P.sr*sc,cx=b.x+dx*120,cy=b.y+dy*120,raw=shmRaw(c,P.slam,mul);
+   for(const e of g27Live())if(Math.hypot(e.x-cx,e.y-cy)<R+v101EnemyHitRadius(e))shmHit(c,e,raw,'physical',2);
+   shmSlamPkg(cx,cy+14,R,'#fff3b0','#7a6a3a');effects.push({type:'ring',x:cx,y:cy,r:R,t:.4,color:'#fff3b0'});effects.push({type:'burst',x:cx,y:cy,r:R*.7,t:.35,color:'#ffe08a'});
+   shmFxAdd({k:'ring',x:cx,y:cy,r:R,t:.5,total:.5,col:'#fff3b0'});playSkillHit(.8)})}
+ shmLater(c,total,()=>{c.shmSeq=false})}
+// ---- 가무드라몬 계열: 회전 접촉 + 마무리 충격파 ----
+const SHM_SPIN={
+ gumdramon:{dur:2.5,r:70,co:{atk:.12,physical:.40},sr:150,sco:{atk:.40,physical:1.20},spd:0,cd:7},
+ arresterdramon:{dur:3,r:85,co:{atk:.15,physical:.50},sr:175,sco:{atk:.50,physical:1.60},spd:0,cd:7},
+ arresterdramonsm:{dur:3.5,r:100,co:{atk:.18,physical:.60},sr:200,sco:{atk:.60,physical:2.05},spd:.20,cd:7.5,grow:true},
+ arresterdramonbs:{dur:4,r:115,co:{atk:.21,physical:.70},sr:225,sco:{atk:.70,physical:2.50},spd:.40,cd:8,grow:true,drag:true}
+};
+const SHM_SPIN_HIT=.4,SHM_SLAM_PRE=.25,SHM_SLAM_POST=.30,SHM_GROW=.08,SHM_GROW_CAP=.40,SHM_DRAG_MAX=12;
+function shmSpinStart(c){
+ const P=SHM_SPIN[c.form],mul=shmInertiaTake(c),dur=P.dur*v115DurationMul(c);
+ c.skillCd=tyrCooldown(c,P.cd);c.v106Action=null;
+ c.shmSpin={t:dur,el:0,P,mul,raw:shmRaw(c,P.co,mul),hits:new Map(),ang:0,f0:mouse.x>=c.x?'right':'left'};
+ c.shmCap=P.drag?new Map():null;
+ const b=shmBody(c);effects.push({type:'ring',x:b.x,y:b.y,r:P.r*v104SkillScale(c)*1.2,t:.3,color:'#ffd9a0'});playSkillHit(.4)}
+function shmSpinStep(c,dt){
+ const s=c.shmSpin,P=s.P;s.t-=dt;s.el+=dt;s.ang+=dt*19;s.dT=(s.dT||0)-dt;if(s.dT<=0){s.dT=.07;shmFxAdd({k:'dust',x:c.x+(Math.random()-.5)*30,y:c.y+4,vx:(Math.random()-.5)*60,vy:-10-Math.random()*30,r:7+Math.random()*7,total:.5,col:'#c9b38a'})}
+ const b=shmBody(c),R=P.r*v104SkillScale(c);
+ for(const e of g27Live()){
+  if(Math.hypot(e.x-b.x,e.y-b.y)>=R+v101EnemyHitRadius(e))continue;
+  if(P.drag&&c.shmCap&&!c.shmCap.has(e)&&e.kind!=='boss'&&c.shmCap.size<SHM_DRAG_MAX)c.shmCap.set(e,{a0:Math.random()*Math.PI*2});
+  const nx=s.hits.get(e)||0;if(nx>shmClock)continue;
+  s.hits.set(e,shmClock+SHM_SPIN_HIT);shmHit(c,e,s.raw,'physical');
+  if(!P.drag&&e.kind!=='boss'&&!e.dead){const a=Math.atan2(e.y-b.y,e.x-b.x);e.knockVx=(e.knockVx||0)+Math.cos(a)*220;e.knockVy=(e.knockVy||0)+Math.sin(a)*220}}
+ if(s.t<=0)shmSpinEnd(c,false)}
+function shmSpinEnd(c,recast){
+ const s=c.shmSpin;if(!s)return;c.shmSpin=null;
+ c.shmSlam={t:SHM_SLAM_PRE,P:s.P,mul:s.mul,spun:s.el};shmPose(c,SHM_SLAM_PRE,SHM_SLAM_POST)}
+function shmDragStep(c,dt){
+ const m=c.shmCap;if(!m)return;const b=shmBody(c),R=((c.shmSpin||c.shmSlam)?.P?.r||90)*v104SkillScale(c);
+ let i=0;const n=m.size||1;
+ for(const [e,o] of [...m]){
+  if(e.dead){m.delete(e);continue}
+  const a=o.a0+shmClock*2.2+i*(Math.PI*2/n),tx=b.x+Math.cos(a)*R*.8,ty=b.y+Math.sin(a)*R*.8,k=Math.min(1,dt*(e.kind==='elite'?4:9));
+  e.shmDrag={c,t:.2};e.x=clamp(e.x+(tx-e.x)*k,20,WORLD.w-20);e.y=clamp(e.y+(ty-e.y)*k,20,WORLD.h-20);i++}}
+function shmSlamStep(c,dt){
+ const s=c.shmSlam;s.t-=dt;if(s.t>0)return;
+ const P=s.P,sc=v104SkillScale(c),f=P.grow?1+Math.min(SHM_GROW_CAP,SHM_GROW*s.spun):1,R=P.sr*sc*(1+(f-1)*.5),b=shmBody(c),raw=shmRaw(c,P.sco,s.mul)*f;
+ if(c.shmCap){for(const e of c.shmCap.keys())e.shmDrag=null;c.shmCap=null}
+ c.shmSlam=null;
+ for(const e of g27Live())if(Math.hypot(e.x-b.x,e.y-b.y)<R+v101EnemyHitRadius(e))shmHit(c,e,raw,'physical',SHM_SLAM_STK[c.form]||0);
+ shmSlamPkg(b.x,c.y,R,c.form==='arresterdramonbs'?'#ffb04a':'#ffd27a','#6a4a2a');effects.push({type:'ring',x:b.x,y:b.y,r:R,t:.4,color:'#ffd27a'});effects.push({type:'burst',x:b.x,y:b.y,r:R*.65,t:.35,color:'#ffe9b0'});
+ shmFxAdd({k:'ring',x:b.x,y:b.y,r:R,t:.5,total:.5,col:'#ffd27a'});playSkillHit(.85)}
+// ---- 도르빅크몬: 지면 강타 → 균열 → 화염 기둥 → 화염 장판 ----
+const SHM_FISS={len:520,w:90,n:8,gap:.07,pr:70,strike:{atk:.40,earth:1.20},sr:110,pillar:{atk:.12,fire:.50},field:{atk:.08,fire:.30},fDur:4,fTick:.5,fMax:3,cd:7.5};
+function shmFissureCast(c){
+ const mul=shmInertiaTake(c),d0=.2;
+ c.skillCd=tyrCooldown(c,SHM_FISS.cd);shmPose(c,d0,.3);c.shmBusy=true;c.shmBusyT=shmClock+d0+.2;
+ shmLater(c,d0,()=>{c.shmBusy=false;shmFissureFire(c,mul)})}
+function shmFissureFire(c,mul){
+ const F=SHM_FISS,aim=g27Aim(c),sc=v104SkillScale(c),b=shmBody(c),len=F.len*sc,w=F.w*sc;
+ const gx=b.x+aim.x*70,gy=b.y+aim.y*70,Rg=F.sr*sc,rawS=shmRaw(c,F.strike,mul);
+ for(const e of g27Live())if(Math.hypot(e.x-gx,e.y-gy)<Rg+v101EnemyHitRadius(e))shmHit(c,e,rawS,'earth',[['fire',1],['dark',1]]);
+ shmSlamPkg(gx,gy+10,Rg,'#ff9a3a','#3a1608');effects.push({type:'ring',x:gx,y:gy,r:Rg,t:.35,color:'#d9a05a'});playSkillHit(.8);
+ const x0=b.x+aim.x*60,y0=b.y+aim.y*60,x1=clamp(x0+aim.x*len,30,WORLD.w-30),y1=clamp(y0+aim.y*len,30,WORLD.h-30);
+ const rawP=shmRaw(c,F.pillar,mul),seen=new Set(),pr=F.pr*sc;
+ for(let k=0;k<F.n;k++){const px=x0+(x1-x0)*(k+.5)/F.n,py=y0+(y1-y0)*(k+.5)/F.n;
+  shmLater(c,k*F.gap,()=>{
+   for(const e of g27Live())if(!seen.has(e)&&Math.hypot(e.x-px,e.y-py)<pr+v101EnemyHitRadius(e)){seen.add(e);shmHit(c,e,rawP,'fire',1)}
+   shmFxAdd({k:'pillar',x:px,y:py,r:pr,total:.55});shmFxAdd({k:'gglow',x:px,y:py,r:pr*1.2,total:.7});for(let d=0;d<SHM_PN(5);d++){const a=-Math.PI/2+(Math.random()-.5)*1.6,sp=160+Math.random()*180;shmFxAdd({k:'drop',x:px,y:py-6,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,g:520,r:3+Math.random()*3,total:.7})}if(k%3===0)playSkillHit(.4)})}
+ const dur=F.fDur*v115DurationMul(c);
+ if(shmFields.length>=F.fMax)shmFields.shift();
+ shmFields.push({c,x0,y0,x1,y1,w,t:dur,total:dur,tk:F.fGap||.35,raw:shmRaw(c,F.field,mul),cr:shmCrackBuild(x0,y0,x1,y1,w),t0:shmClock,openT:F.n*F.gap+.12,emT:0,cnt:new Map()})}
+function shmFieldStep(dt){
+ for(const f of shmFields){f.t-=dt;f.tk-=dt;
+  if(f.tk<=0&&f.t>0){f.tk=SHM_FISS.fTick;
+   for(const e of g27Live())if(g27OnSeg(e,f.x0,f.y0,f.x1,f.y1,f.w)&&shmClock>=(e.shmFlameT||0)){e.shmFlameT=shmClock+SHM_FISS.fTick*.9;const k=(f.cnt.get(e)||0)+1;f.cnt.set(e,k);shmHit(f.c,e,f.raw,'fire',k===3||k===7?[['dark',1]]:k===5?[['fire',1]]:0)}}
+  f.emT-=dt;if(f.emT<=0&&f.t>0){f.emT=.12;const m=f.cr.main,pt=m[Math.floor(Math.random()*m.length)];shmFxAdd({k:'ember',x:pt[0],y:pt[1],vx:(Math.random()-.5)*20,vy:-40-Math.random()*40,r:2+Math.random()*3,total:.8,col:'#ffb347'})}}
+ shmFields=shmFields.filter(f=>f.t>0&&!f.c.dead)}
+// ---- 지맥의 힘: 4층 화산 분화구 에셋 재사용(아군 전용 목록 · 초록 외곽선 · 적에게만 피해) ----
+const SHM_LEY={every:1,r:80,min:60,max:260,warn:.30,boom:.25,cool:.25,co:{atk:.25,fire:.70,earth:.25},cap:4,track:360}; // track: 주변 적 탐지 반경(임시)
+function shmLeyStep(c,dt){
+ shmLeyT-=dt;
+ if(shmLeyT<=0){shmLeyT+=SHM_LEY.every;if(shmLeyT<0)shmLeyT=0;
+  if(shmVents.length<SHM_LEY.cap){
+   const near=g27Live().filter(e=>Math.hypot(e.x-c.x,e.y-c.y)<=SHM_LEY.track);
+   let x,y,tgt=null,track=false;
+   if(near.length>=2)track=true;                       // 적이 여럿: 항상 추적
+   else if(near.length===1){track=(c.shmLeyN||0)%3===0;c.shmLeyN=((c.shmLeyN||0)+1)%3} // 1체: 추적 1회 → 랜덤 2회 반복
+   if(track){const free=near.filter(e=>!shmVents.some(v=>v.tgt===e)),pool=free.length?free:near;tgt=pool[Math.floor(Math.random()*pool.length)];x=tgt.x;y=tgt.y}
+   else{const a=Math.random()*Math.PI*2,d=SHM_LEY.min+Math.random()*(SHM_LEY.max-SHM_LEY.min);x=c.x+Math.cos(a)*d;y=c.y+Math.sin(a)*d}
+   shmVents.push({c,x:clamp(x,30,WORLD.w-30),y:clamp(y,30,WORLD.h-30),t:0,hit:false,tgt,R:SHM_LEY.r*v104SkillScale(c)})}}}
+function shmVentStep(dt){
+ for(const v of shmVents){v.t+=dt;
+  if(!v.hit&&v.t>=SHM_LEY.warn){v.hit=true;const raw=v092RawE(v.c,SHM_LEY.co);
+   for(const e of g27Live())if(Math.hypot(e.x-v.x,e.y-v.y)<v.R+v101EnemyHitRadius(e)){v092Hit(e,v.c,raw,'fire',0);if(!e.dead)applyStatus(e,'fire',1,v.c)}playSkillHit(.3)}}
+ shmVents=shmVents.filter(v=>v.t<SHM_LEY.warn+SHM_LEY.boom+SHM_LEY.cool&&!v.c.dead)}
+function shmVolFrames(){
+ const src=r173Art.volcano;if(!src||src instanceof HTMLImageElement)return null;
+ if(shmFxVolOut&&shmFxVolOut.src===src)return shmFxVolOut;
+ const fw=Math.floor(src.width/4),h=src.height,p=3,frames=[];
+ for(let i=0;i<4;i++){
+  const t=document.createElement('canvas');t.width=fw;t.height=h;const tg=t.getContext('2d');tg.imageSmoothingEnabled=false;tg.drawImage(src,fw*i,0,fw,h,0,0,fw,h);tg.globalCompositeOperation='source-in';tg.fillStyle='#3dff6b';tg.fillRect(0,0,fw,h);
+  const o=document.createElement('canvas');o.width=fw+p*2;o.height=h+p*2;const og=o.getContext('2d');og.imageSmoothingEnabled=false;
+  for(const [dx,dy] of [[-2,0],[2,0],[0,-2],[0,2],[-2,-2],[2,2],[-2,2],[2,-2]])og.drawImage(t,p+dx,p+dy);
+  og.drawImage(src,fw*i,0,fw,h,p,p,fw,h);frames.push(o)}
+ return shmFxVolOut={src,frames,fw,h,p}}
+// ---- 프레임 처리 ----
+function shmClear(c,keepEcho){
+ if(c.shmCap){for(const e of c.shmCap.keys())e.shmDrag=null;c.shmCap=null}
+ c.shmSpin=null;c.shmSlam=null;c.shmSeq=false;c.shmBusy=false;if(!keepEcho)c.shmEcho=null;
+ shmQ=shmQ.filter(q=>q.c!==c)}
+function shmResetAll(){shmClock=0;shmQ=[];shmWaves=[];shmFx=[];shmFields=[];shmVents=[];shmLeyT=1;shmLayer=-1;for(const p of party){p.shmEcho=null;p.shmSpin=null;p.shmSlam=null;p.shmSeq=false;p.shmBusy=false;p.shmCap=null;p.shmIn=0;p.shmLx=undefined}}
+function shmSanity(){
+ const act=activeChar(),layer=r173Map?.layer;
+ if(layer!==shmLayer){if(shmLayer!==-1){shmWaves=[];shmFields=[];shmVents=[];for(const p of party){shmClear(p)}}shmLayer=layer}
+ for(const c of party){
+  const mine=SHM_SET.has(c.form);
+  if(!mine){if(c.shmSpin||c.shmSlam||c.shmSeq||c.shmBusy||c.shmCap||c.shmEcho)shmClear(c);continue}
+  if((c.shmSpin||c.shmSlam||c.shmSeq||c.shmBusy||c.shmCap)&&(c.dead||c!==act))shmClear(c,true);
+  if(c.shmBusy&&shmClock>c.shmBusyT)c.shmBusy=false;
+  if(c.shmSeq&&shmClock>c.shmSeqT)c.shmSeq=false;
+  if(c.shmEcho&&(c.dead||!SHM_SH.has(c.form)))c.shmEcho=null}}
+function shmWaveStep(dt){
+ const v=shmView();
+ for(const p of shmWaves){
+  if(p.c.dead){p.life=0;continue}
+  const steps=Math.max(1,Math.ceil(Math.hypot(p.vx,p.vy)*dt/Math.max(8,p.r*.6)));const sdt=dt/steps;
+  for(let s=0;s<steps&&p.life>0;s++){
+   p.x+=p.vx*sdt;p.y+=p.vy*sdt;p.life-=sdt;
+   if(p.reflect){
+    if(p.x<v.l){if(p.vx<0){p.vx=-p.vx;p.rc++}p.x=v.l+1}else if(p.x>v.r){if(p.vx>0){p.vx=-p.vx;p.rc++}p.x=v.r-1}
+    if(p.y<v.t){if(p.vy<0){p.vy=-p.vy;p.rc++}p.y=v.t+1}else if(p.y>v.b){if(p.vy>0){p.vy=-p.vy;p.rc++}p.y=v.b-1}
+    if(p.rc>20)p.life=0}
+   for(const e of g27Live()){
+    if(Math.hypot(e.x-p.x,e.y-p.y)>=p.r+v101EnemyHitRadius(e))continue;
+    const nx=p.hit.get(e)||0;if(p.once?p.hit.has(e):nx>shmClock)continue;
+    const first=!p.hit.has(e);p.hit.set(e,shmClock+SHM_WAVE_REHIT);shmHit(p.c,e,p.raw,p.el||'fire',first?(p.stk||0):0)}}}
+ shmWaves=shmWaves.filter(p=>p.life>0)}
+function shmStep(dt){
+ shmClock+=dt;
+ for(const q of shmQ)q.t-=dt;
+ const due=shmQ.filter(q=>q.t<=0);shmQ=shmQ.filter(q=>q.t>0);
+ for(const q of due){if(!q.c||q.c.dead||q.c.form!==q.form||q.c!==activeChar()||state!=='playing')continue;try{q.fn()}catch(e){console.error('[SHM]',e)}}
+ shmSanity();
+ const act=activeChar();
+ for(const c of party){
+  if(!SHM_SET.has(c.form)){c.shmLx=c.x;c.shmLy=c.y;continue}
+  try{
+   if(c.shmEcho)shmEchoTick(c,dt);
+   if(c.shmSpin)shmSpinStep(c,dt);
+   if(c.shmSlam)shmSlamStep(c,dt);
+   if(c.shmCap)shmDragStep(c,dt);
+   // 관성: 스킬을 쓰지 않는 동안의 실제 이동거리 누적
+   if(c===act&&!c.dead&&shmInertiaLv(c)>0&&c.shmLx!==undefined&&!(c.shmSpin||c.shmSlam||c.shmSeq||c.shmBusy)){
+    const d=Math.hypot(c.x-c.shmLx,c.y-c.shmLy),sp=c.dashMove?Math.hypot(c.dashMove.vx,c.dashMove.vy):moveSpeed(c),lim=sp*dt*2.5+6;
+    if(d<=lim)c.shmIn=Math.min(shmDref(c)*SHM_INERTIA_CAP,(c.shmIn||0)+d)}
+   c.shmLx=c.x;c.shmLy=c.y;
+   if(c===act&&!c.dead&&c.form==='dorbickmon'&&v011TraitState(c).ley)shmLeyStep(c,dt)}
+  catch(e){console.error('[SHM]',e)}}
+ try{shmWaveStep(dt);shmFieldStep(dt);shmVentStep(dt)}catch(e){console.error('[SHM]',e)}
+ shmFxStep(dt)}
+const SHM_update=update;
+update=function(dt){
+ const run=state==='playing'&&!paused&&!ultimateState&&!v111Evolution&&!stageReveal&&!reDialogue;
+ const r=SHM_update(dt);
+ if(run&&state==='playing'&&!paused&&!ultimateState)shmStep(dt);
+ return r};
+// ---- 보조 훅 ----
+const SHM_moveSpeed=moveSpeed;
+moveSpeed=function(c){const v=SHM_moveSpeed(c);return c?.shmSpin?v*(1+(c.shmSpin.P.spd||0)):v};
+const SHM_basic=basicAttack;
+basicAttack=function(c,aiTarget=null){if(c?.shmSpin)return;return SHM_basic(c,aiTarget)};
+const SHM_enemyUpdate=enemyUpdate;
+enemyUpdate=function(e,dt){if(e&&e.shmDrag&&e.shmDrag.t>0&&!e.dead){e.shmDrag.t-=dt;e.hitFlash=Math.max(0,(e.hitFlash||0)-dt);return}return SHM_enemyUpdate(e,dt)};
+const SHM_evolve=evolve;
+evolve=function(c,...a){if(c)shmClear(c);return SHM_evolve(c,...a)};
+const SHM_init=initGame;
+initGame=function(...a){const r=SHM_init(...a);shmResetAll();return r};
+const SHM_skillInfo=skillInfo;
+skillInfo=function(c){
+ if(!SHM_SET.has(c?.form))return SHM_skillInfo(c);
+ return['E: '+SHM_E_TEXT[c.form],'Q: -','서브웨폰: '+(subDefs[c.equipSub]?.name||'없음'),'진화 유산: '+v5TraitText(c)]};
+// ---- 그리기 ----
+// 회전 중: 자체 회전 없이 skill1 모션을 0.5초마다 좌우로 번갈아 출력
+const SHM_SPIN_FLIP=.5;
+const SHM_sprite=v106Sprite;
+v106Sprite=function(c,face){
+ if(c?.shmqPose&&!c.dead){const g=Object.create(c);g.shmqPose=null;g.shmqFace=null;g.v106Action={kind:'skill',t:1,second:c.shmqPose==='skill2'?2:0};return SHM_sprite(g,c.shmqFace||face)}
+ const s=c?.shmSpin;
+ if(!s||c.dead||!SHM_GUM.has(c.form))return SHM_sprite(c,face);
+ const opp=s.f0==='left'?'right':'left',f=Math.floor(s.el/SHM_SPIN_FLIP)%2?opp:s.f0,prev=c.v106Action;
+ c.v106Action={kind:'skill',t:1,second:0};
+ try{return SHM_sprite(c,f)}finally{c.v106Action=prev}};
+// ===== v0.18.37 · 이펙트 보강 (코드 드로잉) =====
+// 레이어: ground(바닥 균열·장판·충격 링·용암 구멍)는 drawWorld 단계에서 그려 적·캐릭터 아래, air(투사체·기둥·파티클)는 draw 단계.
+const SHM_PN=n=>Math.max(1,Math.ceil(n*(typeof vTouchViewport!=='undefined'&&vTouchViewport?.5:1)));
+const SHM_GROUND_K=new Set(['gring','gfill','gcrack','gglow']);
+let shmSparkN=0;
+function shmFxStep(dt){for(const f of shmFx){f.age+=dt;if(f.age>0&&f.vx!=null){f.x+=f.vx*dt;f.y+=f.vy*dt;if(f.g)f.vy+=f.g*dt;if(f.k==='dust'){f.vx*=.9;f.vy*=.9}}}shmFx=shmFx.filter(f=>f.age<f.total);shmSparkN=0}
+function shmSpark(e,el){if(shmSparkN++>=5||!e)return;shmFxAdd({k:'spark',x:e.x,y:e.y-(e.r||20)*.4,r:(e.r||20)*.9+10,total:.28,col:el==='physical'?'#d8ecff':el==='dark'?'#c79bff':'#ffd27a'})}
+function shmJag(x0,y0,x1,y1,amp,step){const L=Math.hypot(x1-x0,y1-y0)||1,n=Math.max(2,Math.round(L/step)),nx=-(y1-y0)/L,ny=(x1-x0)/L,p=[[x0,y0]];for(let i=1;i<n;i++){const t=i/n,j=(Math.random()-.5)*2*amp;p.push([x0+(x1-x0)*t+nx*j,y0+(y1-y0)*t+ny*j])}p.push([x1,y1]);return p}
+function shmCrackBuild(x0,y0,x1,y1,w){const L=Math.hypot(x1-x0,y1-y0)||1,main=shmJag(x0,y0,x1,y1,w*.2,36),br=[],a0=Math.atan2(y1-y0,x1-x0);
+ for(let i=0;i<4;i++){const k=1+Math.floor(Math.random()*(main.length-2)),[bx,by]=main[k],a=a0+(Math.random()<.5?-1:1)*(.5+Math.random()*.6),l=(.14+Math.random()*.16)*L;br.push(shmJag(bx,by,bx+Math.cos(a)*l,by+Math.sin(a)*l,w*.12,28))}
+ return{main,br}}
+function shmPoly(pts,frac){if(frac<=0||pts.length<2)return;const n=Math.min(pts.length-1,frac*(pts.length-1)),i=Math.floor(n),t=n-i;ctx.beginPath();ctx.moveTo(pts[0][0],pts[0][1]);for(let k=1;k<=i;k++)ctx.lineTo(pts[k][0],pts[k][1]);if(i<pts.length-1&&t>0)ctx.lineTo(pts[i][0]+(pts[i+1][0]-pts[i][0])*t,pts[i][1]+(pts[i+1][1]-pts[i][1])*t);ctx.stroke()}
+function shmSlamPkg(x,y,R,col='#ffd27a',crack='#6a4a2a'){ // 바닥 강타: 타원 충격 링 2겹 + 방사 균열선 + 먼지
+ shmFxAdd({k:'gfill',x,y,r:R,total:.5,col});
+ for(let i=0;i<2;i++)shmFxAdd({k:'gring',x,y,r:R*(1-i*.14),total:.55,delay:i*.08,col:i?'#fff3d0':col,w:i?3:6});
+ const segs=[],n=SHM_PN(10);for(let i=0;i<n;i++){const a=i*Math.PI*2/n+Math.random()*.3,l=R*(.7+Math.random()*.3);segs.push(shmJag(x+Math.cos(a)*R*.12,y+Math.sin(a)*R*.054,x+Math.cos(a)*l,y+Math.sin(a)*l*.45,R*.05,26))}
+ shmFxAdd({k:'gcrack',x,y,segs,total:.9,col:crack});
+ for(let i=0;i<SHM_PN(12);i++){const a=Math.random()*Math.PI*2,sp=80+Math.random()*180;shmFxAdd({k:'dust',x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp*.5-40,r:6+Math.random()*8,total:.55,col:'#c9b38a'})}}
+function shmEchoFx(c,b,r,form){ // 잔향: 여러 겹 동심원 + 바닥 타원 파동
+ const cols={shoutmon:['#ffb36a','#fff0c8'],omegashoutmon:['#ffd36a','#fff6d0'],shoutmondx:['#ff6a4a','#6ab8ff']}[form]||['#ffb36a','#fff'];
+ shmFxAdd({k:'gfill',x:b.x,y:c.y,r,total:.4,col:cols[0]});
+ for(let i=0;i<3;i++)shmFxAdd({k:'gring',x:b.x,y:c.y,r:r*(1-i*.1),total:.55,delay:i*.07,col:i===0?cols[0]:cols[1],w:5-i})}
+const SHM_MAIN_N={shoutmon:3,omegashoutmon:5,shoutmondx:7},SHM_MAIN_STK={shoutmon:1,omegashoutmon:2,shoutmondx:3},SHM_MAIN_RAD={shoutmon:52,omegashoutmon:76,shoutmondx:104}; // 임시: 링 개수 · 화염 스택 · 판정 반경
+const SHM_SLAM_STK={gumdramon:1,arresterdramon:2,arresterdramonsm:3,arresterdramonbs:4};
+function shmRingProj(p,a){ // 원이 여러 겹 겹친 투사체
+ const f=p.c.form,n=p.n||3,R=p.r,sp=R*.42,pal=f==='shoutmondx'?['#ff5a3a','#5fb8ff']:f==='omegashoutmon'?['#ffb02a','#fff0a0']:['#ff7a3a','#ffd9a0'];
+ ctx.save();ctx.translate(p.x,p.y);ctx.rotate(a);
+ const g=ctx.createRadialGradient(R*.05,0,0,R*.05,0,R*.9);g.addColorStop(0,'#ffffff');g.addColorStop(.35,pal[1]);g.addColorStop(1,'rgba(255,90,30,0)');ctx.globalAlpha=.9;ctx.fillStyle=g;ctx.beginPath();ctx.arc(R*.05,0,R*.9,0,Math.PI*2);ctx.fill();
+ for(let i=0;i<n;i++){const t=n>1?i/(n-1):0,ry=R*(.38+.62*t)*(1+.05*Math.sin(shmClock*20+i)),rx=R*(.10+.07*t),x=-i*sp;
+  ctx.globalAlpha=Math.max(.18,1-t*.72);ctx.lineWidth=Math.max(2,6-i*.6);ctx.strokeStyle=(f==='shoutmondx'&&i%2)?pal[1]:pal[0];ctx.beginPath();ctx.ellipse(x,0,rx,ry,0,0,Math.PI*2);ctx.stroke();
+  ctx.globalAlpha*=.55;ctx.lineWidth=2;ctx.strokeStyle='#fff';ctx.beginPath();ctx.ellipse(x+rx*.3,0,rx*.8,ry*.9,0,0,Math.PI*2);ctx.stroke()}
+ ctx.restore()}
+function shmLavaDraw(f){
+ const cr=f.cr;if(!cr)return;const open=Math.min(1,(shmClock-f.t0)/f.openT),k=Math.min(1,f.t/Math.max(.01,f.total)),heat=Math.min(1,f.t/(f.total*.45)),fl=.8+.2*Math.sin(shmClock*9+f.x0),all=[cr.main,...cr.br];
+ const fr=pl=>pl===cr.main?open:Math.max(0,(open-.2)/.8);
+ ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
+ ctx.globalAlpha=.2*heat;ctx.strokeStyle='#ff7a2a';ctx.lineWidth=f.w*.95;for(const pl of all)shmPoly(pl,fr(pl));
+ ctx.globalAlpha=.6*Math.min(1,k*2+.3);ctx.strokeStyle='#1c0b05';ctx.lineWidth=f.w*.5;for(const pl of all)shmPoly(pl,fr(pl));
+ ctx.globalAlpha=(.35+.55*heat)*fl;ctx.strokeStyle=heat>.5?'#ff6a1a':'#a8340f';ctx.lineWidth=f.w*.3;for(const pl of all)shmPoly(pl,fr(pl));
+ ctx.globalAlpha=heat*.9;ctx.strokeStyle='#ffd27a';ctx.lineWidth=f.w*.1;for(const pl of all)shmPoly(pl,fr(pl));
+ const m=cr.main;for(let i=0;i<8;i++){const pt=m[Math.min(m.length-1,Math.floor((i*5+3)%m.length))],ph=(shmClock*.9+i*.37)%1;if(open*m.length<(i*5+3)%m.length)continue;ctx.globalAlpha=(1-ph)*heat*.8;ctx.strokeStyle='#ffd27a';ctx.lineWidth=2;ctx.beginPath();ctx.arc(pt[0],pt[1],2+ph*6,0,Math.PI*2);ctx.stroke()}
+ ctx.restore()}
+function shmFxDraw(fx){
+ const q=fx.age/fx.total,al=1-q;ctx.save();
+ if(fx.k==='gring'){const e=1-Math.pow(1-Math.min(1,q*1.3),2),rx=fx.r*(.2+.8*e);ctx.globalAlpha=.85*al;ctx.strokeStyle=fx.col;ctx.lineWidth=(fx.w||5)*(1-q*.5);ctx.beginPath();ctx.ellipse(fx.x,fx.y,rx,rx*.45,0,0,Math.PI*2);ctx.stroke();ctx.globalAlpha=.4*al;ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.beginPath();ctx.ellipse(fx.x,fx.y,rx*.94,rx*.94*.45,0,0,Math.PI*2);ctx.stroke()}
+ else if(fx.k==='gfill'){const e=Math.min(1,q*1.6),rr=fx.r*(.3+.7*e);ctx.translate(fx.x,fx.y);ctx.scale(1,.45);const g=ctx.createRadialGradient(0,0,0,0,0,rr);g.addColorStop(0,fx.col);g.addColorStop(1,'rgba(255,200,120,0)');ctx.globalAlpha=.5*al;ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,rr,0,Math.PI*2);ctx.fill()}
+ else if(fx.k==='gcrack'){ctx.globalAlpha=.85*al;ctx.strokeStyle=fx.col;ctx.lineWidth=3;ctx.lineCap='round';for(const s of fx.segs)shmPoly(s,Math.min(1,q*4+.2));ctx.globalAlpha=.5*al;ctx.strokeStyle='#fff3d0';ctx.lineWidth=1;for(const s of fx.segs)shmPoly(s,Math.min(1,q*4+.2))}
+ else if(fx.k==='gglow'){ctx.translate(fx.x,fx.y);ctx.scale(1,.4);const g=ctx.createRadialGradient(0,0,0,0,0,fx.r);g.addColorStop(0,'#ffd27a');g.addColorStop(.5,'#ff6a1a');g.addColorStop(1,'rgba(120,30,0,0)');ctx.globalAlpha=.75*al;ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,fx.r,0,Math.PI*2);ctx.fill()}
+ else if(fx.k==='ring'){ctx.globalAlpha=.8*al;ctx.strokeStyle=fx.col;ctx.lineWidth=5;ctx.beginPath();ctx.arc(fx.x,fx.y,fx.r*(.35+.65*Math.min(1,q*1.6)),0,Math.PI*2);ctx.stroke()}
+ else if(fx.k==='ember'){ctx.globalAlpha=.9*al;ctx.fillStyle=fx.col||'#ffb347';ctx.beginPath();ctx.arc(fx.x,fx.y,fx.r*(1-q*.6),0,Math.PI*2);ctx.fill()}
+ else if(fx.k==='dust'){ctx.globalAlpha=.45*al;ctx.fillStyle=fx.col||'#c9b38a';ctx.beginPath();ctx.arc(fx.x,fx.y,fx.r*(1+q),0,Math.PI*2);ctx.fill()}
+ else if(fx.k==='drop'){ctx.globalAlpha=.95*al;ctx.fillStyle='#ffb347';ctx.beginPath();ctx.arc(fx.x,fx.y,fx.r,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff3b0';ctx.beginPath();ctx.arc(fx.x,fx.y,fx.r*.45,0,Math.PI*2);ctx.fill()}
+ else if(fx.k==='spark'){ctx.translate(fx.x,fx.y);ctx.globalAlpha=al;ctx.strokeStyle=fx.col;ctx.lineWidth=3;ctx.lineCap='round';const L=fx.r*(.35+.65*q);for(let i=0;i<6;i++){const a=i*Math.PI/3+.3;ctx.beginPath();ctx.moveTo(Math.cos(a)*L*.4,Math.sin(a)*L*.4);ctx.lineTo(Math.cos(a)*L,Math.sin(a)*L);ctx.stroke()}ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(0,0,4*al,0,Math.PI*2);ctx.fill()}
+ else if(fx.k==='pillar'){const w=fx.r*(.95-.35*q),h=fx.r*2.8*Math.sin(Math.min(1,q*1.5)*Math.PI*.92),wob=Math.sin(shmClock*30+fx.x)*w*.06;
+  const g=ctx.createLinearGradient(0,fx.y,0,fx.y-h);g.addColorStop(0,'#ff4a10');g.addColorStop(.5,'#ffb347');g.addColorStop(1,'#fff3b0');
+  ctx.globalAlpha=.92*al;ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(fx.x-w/2,fx.y);ctx.quadraticCurveTo(fx.x-w*.55+wob,fx.y-h*.5,fx.x-w*.15,fx.y-h);ctx.quadraticCurveTo(fx.x,fx.y-h*1.1,fx.x+w*.15,fx.y-h);ctx.quadraticCurveTo(fx.x+w*.55-wob,fx.y-h*.5,fx.x+w/2,fx.y);ctx.closePath();ctx.fill();
+  ctx.globalAlpha=.8*al;ctx.fillStyle='#fffbe0';ctx.beginPath();ctx.moveTo(fx.x-w*.17,fx.y);ctx.quadraticCurveTo(fx.x-w*.2,fx.y-h*.5,fx.x,fx.y-h*.85);ctx.quadraticCurveTo(fx.x+w*.2,fx.y-h*.5,fx.x+w*.17,fx.y);ctx.closePath();ctx.fill()}
+ ctx.restore()}
+function shmDrawGround(){
+ if(state!=='playing')return;
+ ctx.save();ctx.imageSmoothingEnabled=false;
+ for(const f of shmFields)shmLavaDraw(f);
+ for(const fx of shmFx)if(fx.age>=0&&SHM_GROUND_K.has(fx.k))shmFxDraw(fx);
+ for(const c of party)if(c.shmEcho&&!c.dead){const b=shmBody(c),r=c.shmEcho.P.eR*v104SkillScale(c);ctx.save();ctx.globalAlpha=.16+.06*Math.sin(shmClock*6);ctx.strokeStyle='#ffd39a';ctx.lineWidth=3;ctx.setLineDash([10,10]);ctx.beginPath();ctx.ellipse(b.x,c.y,r,r*.45,0,0,Math.PI*2);ctx.stroke();ctx.restore()}
+ if(shmVents.length){const vf=shmVolFrames();
+  for(const v of shmVents){const ph=v.t<SHM_LEY.warn?1:v.t<SHM_LEY.warn+SHM_LEY.boom?2:3,k=v.R/105,dw=170*k,dh=240*k,al=ph===3?1-(v.t-SHM_LEY.warn-SHM_LEY.boom)/SHM_LEY.cool:1;
+   ctx.save();
+   if(ph===1){ctx.globalAlpha=.9;ctx.strokeStyle='#3dff6b';ctx.fillStyle='#3dff6b22';ctx.lineWidth=3;ctx.beginPath();ctx.arc(v.x,v.y,v.R,0,Math.PI*2);ctx.fill();ctx.stroke()}
+   ctx.globalAlpha=Math.max(0,.92*al);
+   if(vf){const fr=vf.frames[ph],sx=dw/vf.fw,sy=dh/vf.h;ctx.drawImage(fr,v.x-dw/2-vf.p*sx,v.y+80*k-dh-vf.p*sy,fr.width*sx,fr.height*sy)}
+   else r173Sprite('volcano',v.x,v.y+80*k,dw,dh,ph,4,.92);
+   ctx.restore()}}
+ ctx.restore()}
+function shmDraw(){
+ if(state!=='playing')return;
+ ctx.save();ctx.translate(W/2,H/2);ctx.scale(camera.zoom,camera.zoom);ctx.translate(-camera.x,-camera.y);ctx.imageSmoothingEnabled=false;
+ const act=activeChar();
+ for(const fx of shmFx)if(fx.age>=0&&!SHM_GROUND_K.has(fx.k))shmFxDraw(fx);
+ // 회전: 소용돌이 호선 + 판정 범위
+ for(const c of party)if(c.shmSpin&&!c.dead){const b=shmBody(c),R=c.shmSpin.P.r*v104SkillScale(c),ang=c.shmSpin.el*14;ctx.save();ctx.globalAlpha=.2;ctx.strokeStyle='#ffe2a6';ctx.lineWidth=3;ctx.beginPath();ctx.arc(b.x,b.y,R,0,Math.PI*2);ctx.stroke();ctx.lineCap='round';
+  for(let i=0;i<3;i++){ctx.globalAlpha=.55;ctx.strokeStyle=i?'#ffe2a6':'#fff7dc';ctx.lineWidth=6-i;ctx.beginPath();ctx.arc(b.x,b.y,R*(.7+.12*i),ang+i*2.09,ang+i*2.09+1.3);ctx.stroke()}ctx.restore()}
+ // 포획된 적 표시
+ for(const c of party)if(c.shmCap)for(const e of c.shmCap.keys()){if(e.dead)continue;ctx.save();ctx.globalAlpha=.7;ctx.strokeStyle='#ffe2a6';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(e.x,e.y+e.r*.6,e.r*.9,e.r*.35,0,0,Math.PI*2);ctx.stroke();ctx.globalAlpha=.25;ctx.beginPath();ctx.moveTo(c.x,c.y-14);ctx.lineTo(e.x,e.y);ctx.stroke();ctx.restore()}
+ // 음파 투사체 / 검기
+ for(const p of shmWaves){const a=Math.atan2(p.vy,p.vx);
+  if(p.k==='sonic'){shmRingProj(p,a);continue}
+  ctx.save();ctx.translate(p.x,p.y);ctx.rotate(a);
+  if(p.k==='slash'){for(let i=0;i<3;i++){ctx.globalAlpha=.85-i*.25;ctx.strokeStyle=i===0?p.col:i===1?'#8fc4ff':'#ffffff';ctx.lineWidth=12-i*3;ctx.beginPath();ctx.arc(-p.r*(.9+i*.55),0,p.r*1.5,-.75+i*.06,.75-i*.06);ctx.stroke()}
+   ctx.globalAlpha=.95;ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.beginPath();ctx.arc(-p.r*.9,0,p.r*1.5,-.6,.6);ctx.stroke()}
+  ctx.restore()}
+ // 관성 표시
+ if(act&&!act.dead&&SHM_SET.has(act.form)&&shmInertiaLv(act)>0){const pct=Math.round((shmInertiaMul(act)-1)*100);if(pct>=1){ctx.save();ctx.font='bold 14px sans-serif';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#000';ctx.fillStyle='#ffd27a';const y=act.y-(charDefs[act.form]?.scale||.5)*256*.9;ctx.strokeText(`관성 +${pct}%`,act.x,y);ctx.fillText(`관성 +${pct}%`,act.x,y);ctx.restore()}}
+ ctx.restore()}
+const SHM_drawWorld=drawWorld;drawWorld=function(){SHM_drawWorld();shmDrawGround()};
+const SHM_draw=draw;draw=function(){SHM_draw();shmDraw()};
+
+// ===== SHMQ · 샤우트몬/가무드라몬 11종 Q(궁극기) =====
+// 기존 Q와 같은 "시간정지 연출형": ultimateState(phase:'shmq') 동안 세계가 멈추고 이 모듈이 타임라인을 직접 진행한다.
+// 모든 계수는 임시값(기존 동일 단계 Q 기준 보정). 피해는 v092RawQ(E 보너스 미적용) + v092LimitedHit(시전 단위 스택 상한).
+const SHMQ_PRE=.35,SHMQ_MAXT=4.6,SHMQ_CAP={fire:4,physical:3,light:3,dark:3};
+const SHMQ={
+ shoutmon:{n:'ROCK SOUL',k:'note',el:'fire',hit:{atk:.25,fire:1.05},ex:{atk:.12,fire:.67},exR:130,speed:720,range:640,r:46,
+  txt:'음표형 화염탄이 직선으로 날아가 적을 관통하고 종점에서 폭발'},
+ gumdramon:{n:'FIRE VORTEX',k:'dash',el:'physical',dist:360,time:.35,w:140,hit:{atk:.12,physical:.55},end:{R:150,co:{atk:.25,physical:1.17}},flip:true,
+  txt:'커서 방향으로 회전 돌진한 뒤 망치 강타 충격파'},
+ shoutmonx4:{n:'VICTORISE BOOMERANG',k:'boom',el:'physical',D:460,speed:640,r:60,side:140,out:{atk:.30,physical:1.30},back:{atk:.35,physical:1.50},
+  txt:'V자 부메랑을 던져 나갈 때와 돌아올 때 각각 관통 피해'},
+ arresterdramon:{n:'PRISM GARROT',k:'ghost',el:'physical',n4:4,gap:.12,range:520,w:80,hit:{atk:.1625,physical:.70},tint:'brightness(1.5) saturate(.5)',
+  txt:'회전 잔상 4개가 주변 적을 자동 추적해 돌진'},
+ omegashoutmon:{n:'OMEGA THE FUSION',k:'dash',el:'fire',dist:520,time:.30,w:120,hit:{atk:.30,fire:1.00,light:.40},end:{R:210,co:{atk:.40,fire:1.50,light:.60},at:'self'},aura:'gold',
+  txt:'황금빛으로 돌진해 경로의 적에게 피해, 도착 지점에서 폭발'},
+ shoutmonx4k:{n:'BURNING STAR CRUSHER',k:'vwave',el:'physical',speed:280,life:1.5,r:150,tick:.3,maxTick:4,hit:{atk:.175,physical:.875},ign:.25,
+  txt:'회전하는 대형 V자 검기가 느리게 전진하며 연속 피해(방어 일부 무시)'},
+ arresterdramonsm:{n:'PRISM GARROT SUPERIOR',k:'ghost',el:'physical',n4:8,gap:.08,range:600,w:90,hit:{atk:.07,physical:.30},fin:{R:230,co:{atk:.14,physical:1.10}},tint:'brightness(1.6) saturate(.4)',
+  txt:'잔상 8개가 돌진한 뒤 본체 중심 충격파 1회'},
+ shoutmondx:{n:'BRAVE BEAT ROCK DOUBLE CROSS',k:'dash',k2:1.15,el:'fire',dist:600,time:.28,w:130,hit:{atk:.25,fire:.75,light:.30},end:{R:280,co:{atk:.45,fire:1.50,light:.70},at:'self'},
+  shards:{n:12,speed:700,range:420,r:36,cap:4,co:{atk:.025,fire:.065,light:.025}},aura:'dual',
+  txt:'적청 화염을 두르고 돌진, 대형 폭발과 방사 파편'},
+ shoutmonx7:{n:'SEVEN VICTORISE MAXIMUM',k:'beams',el:'physical',charge:.35,dur:2.0,tick:.25,len:900,w:120,hit:{atk:.075,physical:.30,light:.125},sideMul:.6,capMul:1.35,
+  txt:'전방 7갈래 에너지포를 2초간 발사(겹침 피해 상한)'},
+ arresterdramonbs:{n:'BLAZE SPIKER',k:'dash',k2:1.15,el:'physical',dist:420,time:.30,w:110,hit:{atk:.15,physical:.55},end:{R:130,co:{atk:.55,physical:2.20,light:.80},ign:.5,shock:{R:320,co:{atk:.30,physical:.90,light:.30}}},flip:true,
+  txt:'고속 접근 후 방어 50% 무시 장저 강타, 바깥은 광역 충격파'},
+ dorbickmon:{n:'DRAGON BREATHONIC FIRE',k:'breath',el:'fire',dur:2.0,tick:.2,len:520,arc:Math.PI/3,hit:{atk:.07,fire:.33},ramp:.08,rampMax:1.6,
+  txt:'전방 부채꼴 화염 방사 2초, 같은 적에게 오래 닿을수록 피해 증가'}
+};
+function shmqEnt(q,el){return q.ent[el]||(q.ent[el]=v092QEntry(SHMQ_CAP[el]||3))}
+function shmqClampPos(x,y){x=clamp(x,30,WORLD.w-30);y=clamp(y,30,WORLD.h-30);const a=v042Arena?.();if(a&&a.r){const d=Math.hypot(x-a.x,y-a.y),lim=a.r-30;if(d>lim&&d>0){x=a.x+(x-a.x)*lim/d;y=a.y+(y-a.y)*lim/d}}return{x,y}}
+function shmqHit(q,e,co,el,stacks=1,ign=0){
+ if(!e||e.dead)return false;
+ const raw=v092RawQ(q.c,co)*(q.S.k2||1),d=e.def;if(ign)e.def=d*(1-ign);
+ try{return v092LimitedHit(e,q.c,raw,el||q.S.el,shmqEnt(q,el||q.S.el),stacks)}finally{if(ign)e.def=d}}
+const shmqScale=co=>k=>{const o={};for(const x in co)o[x]=co[x]*k;return o};
+let shmqFx=[];
+function shmqFxAdd(o){if(shmqFx.length>520)shmqFx.shift();shmqFx.push({age:0,...o})}
+function shmqFxAge(dt){for(const f of shmqFx){f.age+=dt;if(f.vx!=null){f.x+=f.vx*dt;f.y+=f.vy*dt}}shmqFx=shmqFx.filter(f=>f.age<f.total)}
+function shmqBurst(x,y,R,col,t=.45){shmqFxAdd({k:'burst',x,y,r:R,total:t,col});shmqFxAdd({k:'ring',x,y,r:R,total:t+.1,col:'#fff3d0'})}
+function shmqPoseSet(c,part,face){c.shmqPose=part;c.shmqFace=face}
+const faceOf=a=>Math.cos(a)>=0?'right':'left';
+// ---- 시작 ----
+function shmqPreE(c){
+ if(c.shmSpin)shmSpinEnd(c,true);                       // E 회전 중 → 종료 + 충격파(포획 해제 포함) 먼저
+ if(c.shmSlam){c.shmSlam.t=0;shmSlamStep(c,0)}
+ c.shmBusy=false}
+const SHMQ_prevStart=startUltimate;
+startUltimate=function(c,...args){
+ if(!SHMQ[c?.form])return SHMQ_prevStart(c,...args);
+ if(c.dead||c.ult<100||paused||ultimateState||v111Evolution)return;
+ shmqPreE(c);
+ c.v111QToken={};c.ult=0;c.v106PendingAttack=null;c.v106Action=null;
+ if(v107Has(c,'powerCharge')){c.v109PowerSpent=Math.floor(c.v109PowerStacks||0);c.v109PowerStacks=0;c.v109PowerT=12}
+ const d=dirToMouse(c);
+ ultimateState={c,t:0,phase:'shmq',q:null,dir:d,origin:{x:c.x,y:c.y},target:v092Point(c,700),duration:99,v073Preview:true,v106Cutin:{elapsed:0,duration:.72,impact:false}};
+ shmqPoseSet(c,'skill1',faceOf(d.a));
+ $('#ultShade').style.opacity='0';$('#ultName').textContent=ultimateName(c.form);$('#ultName').style.opacity='1';
+ camera.zoom=1.28*vViewScale};
+// ---- 타임라인 ----
+const SHMQ_prevUpdate=updateUltimate;
+updateUltimate=function(dt){
+ const u=ultimateState;if(!u||u.phase!=='shmq')return SHMQ_prevUpdate(dt);
+ const c=u.c;u.t+=dt;$('#ultName').style.opacity=u.t<.75?'1':'0';
+ if(c.dead||!party.includes(c)){shmqEnd(u);return}
+ try{
+  const S=SHMQ[c.form];
+  if(!u.q){
+   if(S.flip)shmqPoseSet(c,'skill1',Math.floor(u.t/.2)%2?(faceOf(u.dir.a)==='left'?'right':'left'):faceOf(u.dir.a));
+   if(u.t>=SHMQ_PRE){u.q=shmqInit(u,S);flash('white',65);slowMoT=Math.max(slowMoT,.07)}}
+  else{u.q.t+=dt;SHMQ_STEP[S.k](u.q,u,dt,S);if(u.q.done&&u.q.t>=u.q.endT)shmqEnd(u)}
+ }catch(e){console.error('[SHMQ]',e);shmqEnd(u)}
+ shmqFxAge(dt);
+ if(ultimateState===u&&u.t>=SHMQ_MAXT)shmqEnd(u)};
+function shmqEnd(u){
+ const c=u.c;c.shmqPose=null;c.shmqFace=null;u.q=null;shmqFx=[];c.ult=Math.min(c.ult,u.ultKeep||0); // Q 자체 피해로 게이지가 다시 차지 않도록(기존 일부 Q와 동일 정책)
+ c.shmLx=c.x;c.shmLy=c.y;
+ if(ultimateState===u)v080FinishUlt(c)}
+function shmqInit(u,S){
+ const c=u.c,d=u.dir,b=shmBody(c),sc=v104SkillScale(c);
+ const q={c,S,u,t:0,done:false,endT:0,aim:d,o:{x:b.x,y:b.y},sc,ent:{},dm:Math.min(1.5,v115DurationMul(c))};
+ shmqPoseSet(c,'skill2',faceOf(d.a));
+ const f=SHMQ_INIT[S.k];if(f)f(q,S);return q}
+// ---- 유형별 초기화 ----
+const SHMQ_INIT={
+ note(q,S){q.obj={x:q.o.x+q.aim.x*30,y:q.o.y+q.aim.y*30,d:0,hit:new Set(),ex:false};shmqFxAdd({k:'ring',x:q.o.x,y:q.o.y,r:70,total:.3,col:'#ffcf8a'})},
+ dash(q,S){q.s0={x:q.c.x,y:q.c.y};const e=shmqClampPos(q.c.x+q.aim.x*S.dist,q.c.y+q.aim.y*S.dist);q.e0=e;q.hit=new Set();q.ph='dash';q.tt=0;q.trail=[];q.shards=[];q.shCnt=new Map();
+  shmqFxAdd({k:'ring',x:q.o.x,y:q.o.y,r:90*q.sc,total:.3,col:S.aura==='dual'?'#7fd0ff':'#ffd27a'})},
+ boom(q,S){q.b={x:q.o.x,y:q.o.y,ph:'out',d:0,rot:0,hitO:new Set(),hitB:new Set(),u:0,tip:null,ctrl:null,len:1,prev:{x:q.o.x,y:q.o.y}}},
+ ghost(q,S){
+  const live=g27Live().filter(e=>Math.hypot(e.x-q.o.x,e.y-q.o.y)<S.range*q.sc+v101EnemyHitRadius(e)).sort((a,b)=>Math.hypot(a.x-q.o.x,a.y-q.o.y)-Math.hypot(b.x-q.o.x,b.y-q.o.y));
+  q.imgs=[];const n=S.n4;
+  for(let i=0;i<n;i++){
+   const ang=q.aim.a+i*Math.PI*2/n,sx=q.o.x+Math.cos(ang)*70,sy=q.o.y+Math.sin(ang)*70;let dx,dy,L;
+   if(live.length){const t=live[i%live.length];dx=t.x-sx;dy=t.y-sy;const m=Math.hypot(dx,dy)||1;L=Math.min(720,m+120);dx/=m;dy/=m}
+   else{const a=q.aim.a+(n>1?(i/(n-1)-.5)*(n>4?1.4:.8):0);dx=Math.cos(a);dy=Math.sin(a);L=420}
+   q.imgs.push({sx,sy,x:sx,y:sy,dx,dy,L,d:0,delay:i*S.gap,st:'wait',hit:new Set()})}
+  q.fin=false},
+ vwave(q,S){q.w={x:q.o.x+q.aim.x*60,y:q.o.y+q.aim.y*60,d:0,life:S.life*q.dm,rot:0,next:new Map(),cnt:new Map()};shmqBurst(q.o.x+q.aim.x*50,q.o.y+q.aim.y*50,90,'#ff8a4a',.3)},
+ beams(q,S){q.ph='charge';q.tt=0;q.tk=0;q.ticks=0;q.total=Math.max(1,Math.round(S.dur*q.dm/S.tick));
+  const o=[[0,1,S.w],[.18,S.sideMul,70],[-.18,S.sideMul,70],[.36,S.sideMul,60],[-.36,S.sideMul,60],[.54,S.sideMul,50],[-.54,S.sideMul,50]];
+  q.beams=o.map(([off,m,w],i)=>({a:q.aim.a+off,m,w:w*(i?1:1)*q.sc,len:(i?760:S.len)*q.sc}));shmqPoseSet(q.c,'skill1',faceOf(q.aim.a))},
+ breath(q,S){q.tt=0;q.tk=0;q.ticks=0;q.total=Math.max(1,Math.round(S.dur*q.dm/S.tick));q.exp=new Map()}
+};
+// ---- 유형별 진행 ----
+const SHMQ_STEP={
+ note(q,u,dt,S){const o=q.obj;if(o.ex)return;
+  const mv=S.speed*dt,n=Math.max(1,Math.ceil(mv/18)),st=mv/n,r=S.r*q.sc;
+  for(let i=0;i<n&&!o.ex;i++){o.x+=q.aim.x*st;o.y+=q.aim.y*st;o.d+=st;
+   for(const e of g27Live())if(!o.hit.has(e)&&Math.hypot(e.x-o.x,e.y-o.y)<r+v101EnemyHitRadius(e)){o.hit.add(e);shmqHit(q,e,S.hit,S.el,2)}
+   if(o.d>=S.range*q.sc){o.ex=true;const R=S.exR*q.sc;for(const e of g27Live())if(Math.hypot(e.x-o.x,e.y-o.y)<R+v101EnemyHitRadius(e))shmqHit(q,e,S.ex,S.el,2);shmqBurst(o.x,o.y,R,'#ff9a3a',.5);playSkillHit(.8);q.done=true;q.endT=q.t+.4}}
+  if(!o.ex)shmqFxAdd({k:'ember',x:o.x-q.aim.x*20,y:o.y-q.aim.y*20,vx:(Math.random()-.5)*60-q.aim.x*50,vy:(Math.random()-.5)*60-q.aim.y*50,r:7+Math.random()*7,total:.45})},
+ dash(q,u,dt,S){const c=q.c;
+  if(q.ph==='dash'){
+   q.tt+=dt;const p=Math.min(1,q.tt/S.time),k=1-Math.pow(1-p,2);
+   if(S.flip)shmqPoseSet(c,'skill1',Math.floor(q.tt/.1)%2?(faceOf(q.aim.a)==='left'?'right':'left'):faceOf(q.aim.a));
+   const px=c.x,py=c.y;c.x=q.s0.x+(q.e0.x-q.s0.x)*k;c.y=q.s0.y+(q.e0.y-q.s0.y)*k;
+   q.trail.push({x:c.x,y:c.y,age:0});
+   const w=S.w*q.sc;
+   for(const e of g27Live())if(!q.hit.has(e)&&pointSegDist(e.x,e.y,px,py-14,c.x,c.y-14)<w/2+v101EnemyHitRadius(e)){q.hit.add(e);shmqHit(q,e,S.hit,S.el,1)}
+   if(p>=1){q.ph='end';shmqPoseSet(c,'skill2',faceOf(q.aim.a));
+    const E=S.end,R=E.R*q.sc,cx=E.at==='self'?c.x:c.x+q.aim.x*70,cy=(E.at==='self'?c.y-14:c.y-14+q.aim.y*70);q.ec={x:cx,y:cy};
+    const direct=new Set();
+    for(const e of g27Live())if(Math.hypot(e.x-cx,e.y-cy)<R+v101EnemyHitRadius(e)){direct.add(e);shmqHit(q,e,E.co,S.el,2,E.ign||0)}
+    if(E.shock){const R2=E.shock.R*q.sc;for(const e of g27Live())if(!direct.has(e)&&Math.hypot(e.x-cx,e.y-cy)<R2+v101EnemyHitRadius(e))shmqHit(q,e,E.shock.co,S.el,1);shmqFxAdd({k:'ring',x:cx,y:cy,r:R2,total:.6,col:'#ffd27a'})}
+    shmqBurst(cx,cy,R,S.aura==='dual'?'#ff6a4a':S.aura==='gold'?'#ffd84a':'#ffb34a',.55);
+    if(S.aura==='dual')shmqFxAdd({k:'ring',x:cx,y:cy,r:R*.8,total:.6,col:'#6ab8ff'});
+    playSkillHit(.9);
+    if(S.shards){const H=S.shards;for(let i=0;i<H.n;i++){const a=i*Math.PI*2/H.n+q.aim.a;q.shards.push({x:cx,y:cy,vx:Math.cos(a)*H.speed,vy:Math.sin(a)*H.speed,d:0,hit:new Set(),col:i%2?'#5fb3ff':'#ff5a3a'})}}
+    q.endT=q.t+.55}}
+  if(q.shards.length){const H=S.shards;let alive=0;
+   for(const s of q.shards){if(s.d>=H.range)continue;alive++;const mv=H.speed*dt;s.x+=s.vx*dt;s.y+=s.vy*dt;s.d+=mv;
+    for(const e of g27Live())if(!s.hit.has(e)&&Math.hypot(e.x-s.x,e.y-s.y)<H.r*q.sc+v101EnemyHitRadius(e)&&(q.shCnt.get(e)||0)<H.cap){s.hit.add(e);q.shCnt.set(e,(q.shCnt.get(e)||0)+1);shmqHit(q,e,H.co,S.el,0)}}
+   if(alive)q.endT=Math.max(q.endT,q.t+.1);q.done=q.ph==='end'&&!alive}
+  else q.done=q.ph==='end';
+  for(const t of q.trail)t.age+=dt;q.trail=q.trail.filter(t=>t.age<.28)},
+ boom(q,u,dt,S){const b=q.b;if(q.done)return;b.rot+=dt*14;const r=S.r*q.sc;
+  const mv=S.speed*dt;
+  if(b.ph==='out'){b.prev={x:b.x,y:b.y};b.d+=mv;const D=S.D*q.sc;b.x=q.o.x+q.aim.x*Math.min(b.d,D);b.y=q.o.y+q.aim.y*Math.min(b.d,D);
+   for(const e of g27Live())if(!b.hitO.has(e)&&pointSegDist(e.x,e.y,b.prev.x,b.prev.y,b.x,b.y)<r+v101EnemyHitRadius(e)){b.hitO.add(e);shmqHit(q,e,S.out,S.el,1)}
+   if(b.d>=D){b.ph='back';b.tip={x:b.x,y:b.y};const mx=(b.tip.x+q.o.x)/2,my=(b.tip.y+q.o.y)/2,px=-q.aim.y,py=q.aim.x;b.ctrl={x:mx+px*S.side*q.sc*1.4,y:my+py*S.side*q.sc*1.4};b.len=D*1.25;b.u=0}}
+  else{b.prev={x:b.x,y:b.y};b.u=Math.min(1,b.u+mv/b.len);const u1=1-b.u,B=q.c,tx=B.x,ty=B.y-14;
+   b.x=u1*u1*b.tip.x+2*u1*b.u*b.ctrl.x+b.u*b.u*tx;b.y=u1*u1*b.tip.y+2*u1*b.u*b.ctrl.y+b.u*b.u*ty;
+   for(const e of g27Live())if(!b.hitB.has(e)&&pointSegDist(e.x,e.y,b.prev.x,b.prev.y,b.x,b.y)<r+v101EnemyHitRadius(e)){b.hitB.add(e);shmqHit(q,e,S.back,S.el,1)}
+   if(b.u>=1){q.done=true;q.endT=q.t+.15;shmqFxAdd({k:'ring',x:tx,y:ty,r:60,total:.3,col:'#ffe08a'})}}
+  shmqFxAdd({k:'ember',x:b.x,y:b.y,vx:0,vy:0,r:10,total:.25,col:'#ffe08a'})},
+ ghost(q,u,dt,S){let alive=0;const w=S.w*q.sc;
+  for(const g of q.imgs){
+   if(g.st==='wait'){g.delay-=dt;alive++;if(g.delay<=0)g.st='go';continue}
+   if(g.st==='go'){alive++;const mv=Math.min(1500*dt,g.L-g.d),px=g.x,py=g.y;g.d+=mv;g.x=g.sx+g.dx*g.d;g.y=g.sy+g.dy*g.d;
+    const c0=shmqClampPos(g.x,g.y);g.x=c0.x;g.y=c0.y;
+    for(const e of g27Live())if(!g.hit.has(e)&&pointSegDist(e.x,e.y,px,py,g.x,g.y)<w/2+v101EnemyHitRadius(e)){g.hit.add(e);shmqHit(q,e,S.hit,S.el,1);shmqFxAdd({k:'ring',x:e.x,y:e.y,r:36,total:.25,col:'#ffffff'})}
+    if(g.d>=g.L-.5){g.st='fade';g.fade=0}}
+   else if(g.st==='fade'){g.fade+=dt;if(g.fade>=.25)g.st='done';else alive++}}
+  if(!alive&&!q.fin){q.fin=true;
+   if(S.fin){const R=S.fin.R*q.sc,b=shmBody(q.c);shmqPoseSet(q.c,'skill2',faceOf(q.aim.a));for(const e of g27Live())if(Math.hypot(e.x-b.x,e.y-b.y)<R+v101EnemyHitRadius(e))shmqHit(q,e,S.fin.co,S.el,2);shmqBurst(b.x,b.y,R,'#cfe6ff',.55);playSkillHit(.85);q.endT=q.t+.5}
+   else q.endT=q.t+.15;q.done=true}},
+ vwave(q,u,dt,S){const w=q.w;if(q.done)return;const mv=S.speed*dt;w.d+=mv;w.rot+=dt*8;w.x+=q.aim.x*mv;w.y+=q.aim.y*mv;w.life-=dt;
+  const R=S.r*q.sc;
+  for(const e of g27Live()){if(Math.hypot(e.x-w.x,e.y-w.y)>=R+v101EnemyHitRadius(e))continue;
+   const nx=w.next.get(e)||0,n=w.cnt.get(e)||0;if(q.t<nx||n>=S.maxTick)continue;w.next.set(e,q.t+S.tick);w.cnt.set(e,n+1);shmqHit(q,e,S.hit,S.el,1,S.ign)}
+  if(Math.random()<.7)shmqFxAdd({k:'ember',x:w.x+(Math.random()-.5)*R,y:w.y+(Math.random()-.5)*R,vx:-q.aim.x*80,vy:-q.aim.y*80,r:8+Math.random()*8,total:.4,col:'#ff7a3a'});
+  if(w.life<=0){q.done=true;q.endT=q.t+.3;shmqBurst(w.x,w.y,R*.6,'#ff8a4a',.4)}},
+ beams(q,u,dt,S){q.tt+=dt;
+  if(q.ph==='charge'){const p=q.tt/S.charge;shmqFxAdd({k:'ember',x:q.o.x+q.aim.x*40+(Math.random()-.5)*60,y:q.o.y+q.aim.y*40+(Math.random()-.5)*60,vx:q.aim.x*80,vy:q.aim.y*80,r:6+Math.random()*6,total:.25,col:'#ffe28a'});
+   if(q.tt>=S.charge){q.ph='fire';q.tt=0;q.tk=0;shmqPoseSet(q.c,'skill2',faceOf(q.aim.a));playSkillHit(.6)}return}
+  if(q.ph==='fire'){q.tk-=dt;
+   if(q.tk<=0&&q.ticks<q.total){q.tk+=S.tick;q.ticks++;const ox=q.o.x+q.aim.x*40,oy=q.o.y+q.aim.y*40;
+    for(const e of g27Live()){const ms=[];
+     for(const bm of q.beams){const x2=ox+Math.cos(bm.a)*bm.len,y2=oy+Math.sin(bm.a)*bm.len;if(pointSegDist(e.x,e.y,ox,oy,x2,y2)<bm.w/2+v101EnemyHitRadius(e))ms.push(bm.m)}
+     if(!ms.length)continue;ms.sort((a,b)=>b-a);const m=Math.min(S.capMul,ms[0]+.25*ms.slice(1).reduce((s,x)=>s+x,0));
+     shmqHit(q,e,shmqScale(S.hit)(m),S.el,1)}
+    playSkillHit(.3)}
+   if(q.ticks>=q.total&&q.tt>=S.dur*q.dm-.05){q.ph='end';q.done=true;q.endT=q.t+.35}}},
+ breath(q,u,dt,S){q.tt+=dt;if(q.done)return;const c=q.c,b=shmBody(c),ox=b.x+q.aim.x*30,oy=b.y+q.aim.y*30,L=S.len*q.sc;
+  for(let i=0;i<5;i++){const a=q.aim.a+(Math.random()-.5)*S.arc*.9,sp=380+Math.random()*320;shmqFxAdd({k:'flame',x:ox,y:oy,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,r:14+Math.random()*16,total:L/sp*.95})}
+  q.tk-=dt;
+  if(q.tk<=0&&q.ticks<q.total){q.tk+=S.tick;q.ticks++;const inside=new Set();
+   for(const e of g27Live())if(g27InCone(e,ox,oy,q.aim.a,L,S.arc)){inside.add(e);const k=q.exp.get(e)||0,m=Math.min(S.rampMax,1+S.ramp*k);q.exp.set(e,k+1);shmqHit(q,e,shmqScale(S.hit)(m),S.el,1);if((q.ticks===4||q.ticks===8)&&!e.dead){const en=shmqEnt(q,'dark'),nn=en.count.get(e)||0;if(nn<en.cap){applyStatus(e,'dark',1,q.c);en.count.set(e,nn+1)}}}
+   for(const e of [...q.exp.keys()])if(!inside.has(e))q.exp.delete(e);playSkillHit(.25)}
+  if(q.ticks>=q.total){q.done=true;q.endT=q.t+.35}}
+};
+// ---- 그리기 ----
+function shmqGhostDraw(c,x,y,face,alpha,part,filter,glow){
+ const g=Object.create(c);g.x=x;g.y=y;g.shmqPose=part||'skill1';g.shmqFace=null;g.v092Charge=null;
+ const v=v106Sprite(g,face);const im=v?.image;if(!(im?.complete&&im.naturalWidth))return;
+ const s=(charDefs[c.form]?.scale||.5)*256;ctx.save();ctx.globalAlpha=alpha;if(filter)ctx.filter=filter;if(glow){ctx.shadowColor=glow;ctx.shadowBlur=20}
+ v106DrawFrame(im,g,s,v.flip);ctx.restore()}
+function shmqGlow(x,y,r,col,al){const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,col);g.addColorStop(1,'rgba(255,120,0,0)');ctx.save();ctx.globalAlpha=al;ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();ctx.restore()}
+function shmqChevron(x,y,rot,size,cols){ctx.save();ctx.translate(x,y);ctx.rotate(rot);ctx.lineCap='round';ctx.lineJoin='round';
+ [[size*.34,cols[0],.55],[size*.2,cols[1],.9],[size*.07,cols[2],1]].forEach(([lw,col,al])=>{ctx.globalAlpha=al;ctx.strokeStyle=col;ctx.lineWidth=lw;ctx.beginPath();ctx.moveTo(-size*.7,-size*.8);ctx.lineTo(size*.5,0);ctx.lineTo(-size*.7,size*.8);ctx.stroke()});ctx.restore()}
+function shmqDraw(){
+ const u=ultimateState;if(!u||u.phase!=='shmq')return;const c=u.c;
+ for(const f of shmqFx){const p=f.age/f.total,al=1-p;ctx.save();
+  if(f.k==='burst'){shmqGlow(f.x,f.y,f.r*(.5+.6*Math.min(1,p*2)),f.col,.85*al)}
+  else if(f.k==='ring'){ctx.globalAlpha=.9*al;ctx.strokeStyle=f.col;ctx.lineWidth=5;ctx.beginPath();ctx.arc(f.x,f.y,f.r*(.3+.7*Math.min(1,p*1.6)),0,Math.PI*2);ctx.stroke()}
+  else if(f.k==='ember'){ctx.globalAlpha=.9*al;ctx.fillStyle=f.col||'#ffb347';ctx.beginPath();ctx.arc(f.x,f.y,f.r*(1-p*.6),0,Math.PI*2);ctx.fill()}
+  else if(f.k==='flame'){const col=p<.25?'#fff3b0':p<.55?'#ffb347':'#ff5a2a';ctx.globalAlpha=.75*al;ctx.fillStyle=col;ctx.beginPath();ctx.arc(f.x,f.y,f.r*(.6+p*.9),0,Math.PI*2);ctx.fill()}
+  ctx.restore()}
+ const q=u.q;
+ if(!q){ // 준비 동작: 본체 글로우
+  shmqGlow(c.x,c.y-30,70+20*Math.sin(u.t*20),'#ffe0a0',.45);return}
+ const S=q.S;
+ if(S.k==='note'&&!q.obj.ex){const o=q.obj,a=Math.atan2(q.aim.y,q.aim.x);shmqGlow(o.x,o.y,q.obj&&S.r*q.sc*1.8,'#ff9a3a',.6);
+  ctx.save();ctx.translate(o.x,o.y);ctx.rotate(Math.sin(q.t*14)*.15);ctx.fillStyle='#ffd27a';ctx.strokeStyle='#ff6a1a';ctx.lineWidth=5;
+  const s=q.sc*1.1;ctx.beginPath();ctx.ellipse(-8*s,14*s,22*s,16*s,-.4,0,Math.PI*2);ctx.fill();ctx.stroke();
+  ctx.lineWidth=9*s;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(10*s,8*s);ctx.lineTo(10*s,-44*s);ctx.quadraticCurveTo(34*s,-34*s,30*s,-10*s);ctx.stroke();
+  ctx.strokeStyle='#fff3c0';ctx.lineWidth=4*s;ctx.beginPath();ctx.moveTo(10*s,8*s);ctx.lineTo(10*s,-44*s);ctx.quadraticCurveTo(34*s,-34*s,30*s,-10*s);ctx.stroke();ctx.restore()}
+ if(S.k==='dash'){
+  const dual=S.aura==='dual',gold=S.aura==='gold';
+  for(const t of q.trail){const al=(1-t.age/.28)*.5;
+   if(dual){shmqGhostDraw(c,t.x-8,t.y,faceOf(q.aim.a),al,'skill1','sepia(1) saturate(5) hue-rotate(-35deg) brightness(1.2)','#ff4a2a');shmqGhostDraw(c,t.x+8,t.y,faceOf(q.aim.a),al,'skill1','sepia(1) saturate(5) hue-rotate(165deg) brightness(1.2)','#3a9aff')}
+   else shmqGhostDraw(c,t.x,t.y,faceOf(q.aim.a),al,'skill1',gold?'sepia(1) saturate(4) hue-rotate(8deg) brightness(1.35)':'brightness(1.3)',gold?'#ffd84a':'#ffb347')}
+  if(q.ph==='dash'&&(dual||gold))shmqGlow(c.x,c.y-30,90,dual?'#ff8a6a':'#ffe27a',.45);
+  for(const s of q.shards){if(s.d>=S.shards.range)continue;ctx.save();ctx.translate(s.x,s.y);ctx.rotate(Math.atan2(s.vy,s.vx));ctx.globalAlpha=.9*(1-s.d/S.shards.range*.5);ctx.fillStyle=s.col;ctx.shadowColor=s.col;ctx.shadowBlur=14;ctx.beginPath();ctx.moveTo(22,0);ctx.lineTo(-8,10);ctx.lineTo(-18,0);ctx.lineTo(-8,-10);ctx.closePath();ctx.fill();ctx.restore()}}
+ if(S.k==='boom'){const b=q.b;shmqGlow(b.x,b.y,70,'#ffe08a',.35);shmqChevron(b.x,b.y,b.rot,S.r*q.sc*.9,['#4a9aff','#ffd24a','#fff6c8'])}
+ if(S.k==='ghost'){for(const g of q.imgs){if(g.st==='wait'||g.st==='done')continue;const al=g.st==='fade'?1-g.fade/.25:.8;
+   ctx.save();ctx.globalAlpha=.35*al;ctx.strokeStyle='#e8f4ff';ctx.lineWidth=14;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(g.sx,g.sy-14);ctx.lineTo(g.x,g.y-14);ctx.stroke();ctx.restore();
+   shmqGhostDraw(c,g.x,g.y,g.dx>=0?'right':'left',al,'skill1',S.tint,'#cfe6ff')}
+  for(const g of q.imgs)if(g.st==='wait'){shmqGhostDraw(c,g.sx,g.sy,g.dx>=0?'right':'left',.35,'skill1',S.tint,null)}}
+ if(S.k==='vwave'&&!q.done){const w=q.w;shmqGlow(w.x,w.y,S.r*q.sc*1.1,'#ff7a2a',.4);shmqChevron(w.x,w.y,q.aim.a+w.rot,S.r*q.sc*.95,['#ff5a1a','#ffb347','#fff3c0']);
+  ctx.save();ctx.translate(w.x,w.y);ctx.rotate(w.rot);ctx.globalAlpha=.55;ctx.strokeStyle='#ffd27a';ctx.lineWidth=4;ctx.setLineDash([14,12]);ctx.beginPath();ctx.arc(0,0,S.r*q.sc*.9,0,Math.PI*2);ctx.stroke();ctx.restore()}
+ if(S.k==='beams'){
+  const ox=q.o.x+q.aim.x*40,oy=q.o.y+q.aim.y*40;
+  if(q.ph==='charge'){const p=q.tt/S.charge;shmqGlow(ox,oy,40+60*p,'#fff0b0',.6);shmqChevron(ox,oy,q.aim.a,50+40*p,['#ffb347','#ffe08a','#ffffff'])}
+  else if(q.ph==='fire'||q.ph==='end'){const grow=Math.min(1,q.tt/.15),fade=q.ph==='end'?Math.max(0,1-(q.t-(q.endT-.35))/.35):1,pul=1+.12*Math.sin(q.t*40);
+   for(const bm of q.beams){const L=bm.len*grow,x2=ox+Math.cos(bm.a)*L,y2=oy+Math.sin(bm.a)*L;ctx.save();ctx.lineCap='round';
+    [[bm.w*.9*pul,'#ff9a2a',.35],[bm.w*.55*pul,'#ffd84a',.7],[bm.w*.22*pul,'#ffffff',.95]].forEach(([lw,col,al])=>{ctx.globalAlpha=al*fade;ctx.strokeStyle=col;ctx.lineWidth=lw*(bm.m<1?.8:1);ctx.beginPath();ctx.moveTo(ox,oy);ctx.lineTo(x2,y2);ctx.stroke()});ctx.restore()}
+   shmqGlow(ox,oy,90,'#fff0b0',.6*fade)}}
+ if(S.k==='breath'&&!q.done){const ox=c.x+q.aim.x*30,oy=c.y-14+q.aim.y*30,L=S.len*q.sc;ctx.save();ctx.globalAlpha=.16;const g=ctx.createRadialGradient(ox,oy,0,ox,oy,L);g.addColorStop(0,'#fff3b0');g.addColorStop(1,'rgba(255,90,20,0)');ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(ox,oy);ctx.arc(ox,oy,L,q.aim.a-S.arc/2,q.aim.a+S.arc/2);ctx.closePath();ctx.fill();ctx.restore()}
+}
+// ---- 미리보기 / 이름 / 설명 ----
+const SHMQ_prevSpec=v073UltSpec;
+v073UltSpec=function(c){
+ const S=SHMQ[c?.form];if(!S)return SHMQ_prevSpec(c);
+ const sc=v104SkillScale(c),a=ultimateState?.dir?.a??dirToMouse(c).a;
+ if(S.k==='breath')return{type:'cone',r:S.len*sc,arc:S.arc,dir:a};
+ if(S.k==='note')return{type:'line',len:S.range*sc,w:S.r*2*sc,dir:a,endR:S.exR*sc};
+ if(S.k==='dash')return{type:'line',len:S.dist,w:S.w*sc,dir:a,endR:(S.end.R)*sc};
+ if(S.k==='boom')return{type:'line',len:S.D*sc,w:S.r*2*sc,dir:a,endR:0};
+ if(S.k==='beams')return{type:'line',len:S.len*sc,w:S.w*sc,dir:a,endR:0};
+ if(S.k==='vwave')return{type:'line',len:S.speed*S.life*sc,w:S.r*2*sc,dir:a,endR:0};
+ return{type:'circle',r:S.range*sc,target:'self'}};
+const SHMQ_ultName=ultimateName;ultimateName=function(id){return SHMQ[id]?.n||SHMQ_ultName(id)};
+for(const f of SHM_NEW){V5_ULT_NAME[f]=SHMQ[f].n;V014FC_Q_DETAIL[f]=SHMQ[f].n+' · '+SHMQ[f].txt+' (임시)'}
+for(const f of ['shoutmon','gumdramon'])if(STARTER_META[f])STARTER_META[f].q=SHMQ[f].n;
+const SHMQ_skillInfo=skillInfo;
+skillInfo=function(c){const r=SHMQ_skillInfo(c);if(!SHMQ[c?.form])return r;return r.map(x=>/^Q:/.test(x)?'Q: '+SHMQ[c.form].n+' · '+SHMQ[c.form].txt:x)};
+const SHMQ_init=initGame;initGame=function(...a){const r=SHMQ_init(...a);for(const p of party){p.shmqPose=null;p.shmqFace=null}shmqFx=[];return r};
+const SHMQ_draw=draw;draw=function(){SHMQ_draw();if(state==='playing'&&ultimateState?.phase==='shmq'&&!ultimateState.v106Cutin){ctx.save();ctx.translate(W/2,H/2);ctx.scale(camera.zoom,camera.zoom);ctx.translate(-camera.x,-camera.y);ctx.imageSmoothingEnabled=false;shmqDraw();ctx.restore()}};
+
+
 
 // ===== 체험판(DR_DEMO) · index.html에서 window.DR_DEMO={starters:[...],ids:[...]}를 주입할 때만 동작 =====
 if(window.DR_DEMO){
@@ -25111,7 +25854,7 @@ const AUG_NOISE=new Set(['x','y','atkCd','aiAutoCd','tagInv','dashInv','dashMove
 function augSnap(c){const o={};for(const k in c){if(!AUG_NOISE.has(k))o[k]=c[k]}return o}
 function augDiff(a,c){for(const k in c){if(!AUG_NOISE.has(k)&&a[k]!==c[k]&&!(Number.isNaN(a[k])&&Number.isNaN(c[k])))return true}for(const k in a)if(!(k in c))return true;return false}
 // 이미 진행 중인 모드(재시전·종료 입력은 새 E 사용이 아니다)
-function augModeActive(c){return !!(c.v180Vine||c.g15Hole||c.mcCast||c.keraCast||c.g27GRe>0||c.v15ComboT>0||c.v092Box||(c.g27Sum&&c.g27Sum.t>0))}
+function augModeActive(c){return !!(c.v180Vine||c.g15Hole||c.mcCast||c.keraCast||c.g27GRe>0||c.shmSpin||c.shmSeq||c.v15ComboT>0||c.v092Box||(c.g27Sum&&c.g27Sum.t>0))}
 // v104가 한 번의 E 호출 안에서 여러 토큰을 만든다(중첩 래퍼). 그 호출이 실제 E 사용이면 모두 E 토큰으로 인정한다.
 const AUG_withAttack=v104WithAttack;
 v104WithAttack=function(type,c,fn,action=null){if(type==='skill'&&AUG.toks&&AUG.ctx&&AUG.ctx.type==='E'&&AUG.ctx.c===c){action=action||{used:0};AUG.toks.push(action)}return AUG_withAttack(type,c,fn,action)};
@@ -25581,7 +26324,7 @@ drawChar=function(c,isActive){
 //  · 디지털 속성은 이번 시너지에 포함하지 않는다.
 //  · 쓰러진 파티원 포함 여부는 미정이라 가안으로 포함(SYN_CFG.countDowned).
 const SYN_TAGS={"공룡형":{"n":"고대의 포식자","c":"형태","t":[2,4,6,9],"e":"2P 주기적 공격 적중 시 공격력 비례 일반 피해 충격파; 4P 피해·범위 강화; 6P 주기 감소·넉백; 9P 충돌 추가 충격파"},"용형":{"n":"용의 권능","c":"형태","t":[2,4,6,8,10,12],"e":"Q 사용 후 강력한 브레스 및 다른 파티원 Q 일부 충전; 단계별 피해·폭·충전량 증가"},"짐승형":{"n":"사냥 본능","c":"형태","t":[2,4,6,8,10,12],"e":"적 처치 또는 보스 피해마다 공격력·이속 증가 1스택, 최대 10; 2초간 유지 실패 시 전부 초기화; 태그 계승; 단계별 스택 효율 증가"},"조류형":{"n":"창공의 지배자","c":"형태","t":[2,4,6,8,10,12],"e":"적에게 피격될 때 확률로 회피(피격 판정 없음); 단계별 회피 확률 6/10/14/18/22/25% (임시)"},"곤충형":{"n":"군체 번식","c":"형태","t":[2,4,6,8,10,12],"e":"주기적으로 곤충 군단 소환; 적 처치 수로 다음 군단 강화; 단계별 소환수·지속·자폭 강화"},"식물형":{"n":"생태계 잠식","c":"형태","t":[2,4,6,8,10,12],"e":"처치 시 씨앗 설치, 발아 장판; 단계별 둔화·덩굴 연결망·범위·거대 꽃 강화"},"수생형":{"n":"파도의 지배자","c":"형태","t":[2,4,6,8,10],"e":"무작위 거리·방향에서 거대 파도가 생성되어 현재 디지몬 위치를 가로지름; 적 무력화·운반; 단계별 폭·주기·거리 강화, 최종 2연속 파도 후보"},"파충류형":{"n":"탈피","c":"형태","t":[2,3,4],"e":"저체력 도달 시 탈피하여 허물 남기고 이동속도 증가; 상위 단계 허물 유인·탈출 강화"},"천사형":{"n":"수호의 기적","c":"형태","t":[2,4,6,7],"e":"태그 시 회복 파동; 단계별 대기 동료 회복·보호막·보호막 파괴 반격/부활 후보"},"악마형":{"n":"피의 계약","c":"형태","t":[2,4,6,8,10],"e":"E 쿨다운 중 재입력 시 최대 체력 일부를 자원으로 지불하고 강제 시전; 단계별 비용·ICD 감소"},"언데드형":{"n":"죽음의 거부","c":"형태","t":[2,4,6],"e":"잃은 체력 비례 공격력 증가; 치명상 1회 방지 후 N초 피해 감소·재생; 단계별 강화"},"원소형":{"n":"원소의 잔향","c":"형태","t":[2,4,7],"e":"속성반응 발생 1초 후 같은 좌표에 효과 복제; 단계별 복제 피해 효율 증가"},"이형형":{"n":"끝없는 변이","c":"형태","t":[2,4,6,8,9],"e":"2 분열(E 적중 추가 공격), 4 증식(처치 소환), 6 흡수(피해 비례 회복), 8 왜곡(피격 시 적 둔화), 9 과부하(공격 충전 폭발); 모두 누적"},"기계형":{"n":"전투 모듈 가동","c":"형태","t":[2,4,6,8,9],"e":"독립 주기의 공격 모듈; 상위 단계 방어·지원 모듈 및 효율 강화"},"기사형":{"n":"기사의 결투","c":"형태","t":[2,3,4,5],"e":"엘리트·보스 결투 표식, 대상 피해 증가·받는 피해 감소; 저스트 회피 간파 누적; 단계별 강화"},"전사형":{"n":"전장의 투기","c":"형태","t":[2,4,6,8],"e":"근접 거리 비례 피해 증가; 단계별 효율, 근접 유지 충격파, 근접 피해 감소"},"마법사형":{"n":"마력의 순환","c":"형태","t":[2,4,5],"e":"E 준비 후 미사용 시간 동안 마력 충전, E 사용 시 마법진 폭발; 단계별 강화·쿨다운 반환 후보"},"사수형":{"n":"지원 포격","c":"형태","t":[2,4,6,8,9],"e":"서브웨폰 사용 시 지원 포격; 단계별 범위·횟수 강화, 최종 융단폭격"},"어드벤처":{"n":"선택받은 아이들","c":"시리즈","t":[2,3],"e":"방어력·체력재생 증가; 보스 조우 시 파티 전원 Q 즉시 충전 및 5초간 쿨감 50% 곱연산"},"파워디지몬":{"n":"무한한 가능성","c":"시리즈","t":[2,3],"e":"성장비용 감소; 보상 선택 완료 후 확률적으로 추가 보상"},"테이머즈":{"n":"데이터 로드","c":"시리즈","t":[2,3],"e":"적 처치 시 체력 회복 및 추가 경험치; 3인 효율 강화"},"세이버즈":{"n":"디지소울","c":"시리즈","t":[2,3],"e":"필드 적 방어력 점진 감소 및 아군 공격력 증가; 3인 효율 강화"},"어둠의 사천왕":{"n":"스파이럴 마운틴","c":"소속","t":[2,3],"e":"주기적으로 필드 적 무력화 및 받는 피해 증가; 3인 주기·효과 강화"},"로얄나이츠":{"n":"기사단의 원호","c":"소속","t":[2,3],"e":"E 사용에 맞춰 대기 로얄나이츠가 자기 고유 E를 커서 방향으로 함께 사용; 3인 지원 확대"},"칠대마왕":{"n":"죄악의 제물","c":"소속","t":[2,3],"e":"Q 사용 시 대기 디지몬 Q 게이지를 소비해 실제 소모량에 비례하여 Q 강화; 3인 효율 강화"},"삼대천사":{"n":"천상의 은총","c":"소속","t":[2,3],"e":"초과 회복량을 보호막으로 전환; 3인 전환 효율·상한 강화"},"반쵸":{"n":"정면승부","c":"소속","t":[2,3],"e":"근접 적에게 받는 피해 감소·치명타 피해 증가; 보스 근접 저스트 회피 시 E·대시 회복"},"사대룡":{"n":"용왕의 재앙","c":"소속","t":[2,3],"e":"Q 사용 시 필드 전체 적 최대 체력 비례 피해; 3인 반복 재앙"},"주인공":{"n":"주인공 보정","c":"특수","t":[2,3],"e":"치명상 1회 방지 특수 보호막, 발동 후 N초마다 복구; 3인 복구 단축"},"빌런":{"n":"공포의 지배","c":"특수","t":[2,3],"e":"필드 체류시간에 따라 적 공격력 감소; 최대 2인 50%, 3인 80%"},"X항체":{"n":"생존 진화","c":"특수","t":[2,3],"e":"최대 체력 50% 손실마다 N초 체력재생 및 런 내 영구 공격력 획득"},"라이벌":{"n":"선의의 경쟁","c":"특수","t":[2,3],"e":"태그 시 등장 디지몬 N초간 공격력 증가, N초마다 발동; 3인 강화"}};
-const SYN_FORMS_RAW={"agumon":"파충류형,어드벤처,주인공","gabumon":"짐승형,어드벤처,라이벌","palmon":"식물형,어드벤처","greymon":"공룡형,어드벤처","metalgreymon":"공룡형,기계형,어드벤처","wargreymon":"공룡형,전사형,어드벤처","skullgreymon":"공룡형,언데드형,어드벤처,빌런","garurumon":"짐승형,어드벤처","wargarurumon":"짐승형,전사형,어드벤처","metalgarurumon":"짐승형,기계형,어드벤처","togemon":"식물형,어드벤처","lilymon":"식물형,어드벤처","rosemon":"식물형,전사형","biyomon":"조류형,어드벤처","birdramon":"조류형,어드벤처","garudamon":"조류형,어드벤처","phoenixmon":"조류형,어드벤처","gomamon":"수생형,어드벤처","ikkakumon":"수생형,어드벤처","zudomon":"수생형,전사형,어드벤처","vikemon":"수생형,전사형,어드벤처","tentomon":"곤충형,어드벤처","kabuterimon":"곤충형,어드벤처","atlurkabuterimon":"곤충형,어드벤처","heraklekabuterimon":"곤충형,어드벤처","patamon":"짐승형,어드벤처","angemon":"천사형,어드벤처","holyangemon":"천사형,어드벤처","seraphimon":"천사형,어드벤처,삼대천사","plotmon":"짐승형,어드벤처","tailmon":"짐승형,어드벤처","angewomon":"천사형,어드벤처","ofanimon":"천사형,어드벤처,삼대천사","tyranomon":"공룡형","metaltyrannomon":"공룡형,기계형","mugendramon":"용형,기계형,어둠의 사천왕,빌런","cresgarurumon":"짐승형,전사형","vegimon":"식물형,빌런","blossomon":"식물형","lotosmon":"식물형,세이버즈","cockatrimon":"조류형,어드벤처,빌런","parrotmon":"조류형,어드벤처,빌런","eaglemon":"조류형","rukamon":"수생형","whamon":"수생형,어드벤처","plesiomon":"수생형","kuwagamon":"곤충형,어드벤처,빌런","okuwamon":"곤충형","grankuwagamon":"곤충형","pegasusmon":"짐승형,조류형,파워디지몬","hippogryphonmon":"짐승형,조류형","gryphonmon":"짐승형,조류형","devimon":"악마형,어드벤처,빌런","neodevimon":"악마형","donedevimon":"악마형,언데드형","ladydevimon":"악마형,어드벤처,빌런","lilithmon":"악마형,마법사형,칠대마왕","veemon":"용형,파워디지몬,주인공","exveemon":"용형,파워디지몬","paildramon":"용형,곤충형,파워디지몬","imperialdramon":"용형,파워디지몬","veedramon":"용형,파워디지몬","aeroveedramon":"용형,파워디지몬","ulforceveedramon":"용형,기사형,파워디지몬,로얄나이츠","flamedramon":"용형,전사형,파워디지몬","raidramon":"용형,짐승형,파워디지몬","magnamon":"용형,기사형,파워디지몬,로얄나이츠","wormmon":"곤충형,파워디지몬,라이벌","stingmon":"곤충형,파워디지몬","jewelbeemon":"곤충형","banchostingmon":"곤충형,전사형,반쵸","dinobeemon":"용형,곤충형","grandiskuwagamon":"곤충형,X항체","hawkmon":"조류형,파워디지몬","aquilamon":"조류형,파워디지몬","silphymon":"조류형,전사형,파워디지몬","valkyrimon":"조류형,전사형","halsemon":"조류형,파워디지몬","shurimon":"식물형,파워디지몬","armadillomon":"짐승형,파워디지몬","ankylomon":"공룡형,파워디지몬","shakkoumon":"이형형,파워디지몬","goldramon":"용형,사대룡","digmon":"곤충형,파워디지몬","submarimon":"수생형,기계형,파워디지몬","guilmon":"용형,테이머즈,주인공","growlmon":"용형,테이머즈","wargrowlmon":"용형,기계형,테이머즈","gallantmon":"기사형,테이머즈,로얄나이츠","renamon":"짐승형,테이머즈","kyubimon":"짐승형,테이머즈","taomon":"짐승형,마법사형,테이머즈","sakuyamon":"짐승형,마법사형,테이머즈","terriermon":"짐승형,테이머즈,라이벌","gargomon":"짐승형,사수형,테이머즈","rapidmon":"기계형,사수형,테이머즈","megagargomon":"기계형,사수형,테이머즈","impmon":"악마형,테이머즈,빌런","beelzemon":"악마형,사수형,테이머즈,칠대마왕,빌런","monodramon":"용형,테이머즈","strikedramon":"용형,전사형,테이머즈","cyberdramon":"용형,기계형,테이머즈","justimon":"기계형,전사형,테이머즈","saversagumon":"파충류형,세이버즈,주인공","geogreymon":"공룡형,세이버즈","rizegreymon":"공룡형,기계형,세이버즈","shinegreymon":"공룡형,전사형,세이버즈","gaomon":"짐승형,세이버즈,라이벌","gaogamon":"짐승형,세이버즈","machgaogamon":"짐승형,전사형,세이버즈","miragegaogamon":"짐승형,전사형,세이버즈","lalamon":"식물형,세이버즈","sunflowmon":"식물형,세이버즈","lilamon":"식물형,세이버즈","falcomon":"조류형,세이버즈","peckmon":"조류형,세이버즈","yatagaramon":"조류형,세이버즈","ravemon":"조류형,전사형,세이버즈","kudamon":"짐승형,세이버즈","reppamon":"짐승형,세이버즈","chirinmon":"짐승형,세이버즈","sleipmon":"짐승형,기사형,세이버즈,로얄나이츠","kamemon":"파충류형,세이버즈","gwappamon":"수생형,세이버즈","shawujinmon":"수생형,세이버즈","jumbogamemon":"수생형,기계형,세이버즈","woodmon":"식물형,어드벤처,빌런","cherrymon":"식물형,어드벤처,빌런","pinocchimon":"식물형,이형형,어드벤처,어둠의 사천왕,빌런","megidramon":"용형,테이머즈,사대룡,빌런","sakuyamonmiko":"짐승형,마법사형","goldrapidmon":"기계형,사수형,테이머즈","rhamphomon":"조류형,용형","azhdarmon":"용형","shinegreymonruin":"공룡형,전사형,세이버즈","blackmachgaogamon":"짐승형,기계형","diatrymon":"조류형","dinorexmon":"공룡형","mitamamon":"짐승형,마법사형","eldradimon":"수생형,파충류형","rusttyrannomon":"공룡형,기계형","kunemon":"곤충형","flymon":"곤충형","cannonbeemon":"곤충형,기계형,X항체","queenbeemon":"곤충형","snimon":"곤충형,빌런","scorpiomon":"곤충형,빌런","gokumon":"곤충형,전사형","candlemon":"원소형","meramon":"원소형","deathmeramon":"원소형,언데드형","boltmon":"기계형,이형형","wizarmon":"마법사형","mistymon":"마법사형,기사형","dynasmon":"용형,기사형,로얄나이츠","dracomon":"용형","coredramonblue":"용형","wingdramon":"용형","slayerdramon":"용형,기사형","coredramongreen":"용형","groundramon":"용형","breakdramon":"용형,기계형","dorumon":"짐승형,용형,X항체","dorugamon":"짐승형,용형,X항체","dorugreymon":"용형,X항체","dorugoramon":"용형,X항체","dexdorugamon":"용형,언데드형,X항체","dexdorugreymon":"용형,언데드형,X항체","dexdorugoramon":"용형,언데드형,X항체","elecmon":"짐승형,어드벤처","leomon":"짐승형,전사형,어드벤처","bancholeomon":"짐승형,전사형,세이버즈,반쵸","saberleomon":"짐승형,어드벤처","iceleomon":"짐승형,전사형","betamon":"파충류형,어드벤처","seadramon":"수생형,용형,어드벤처","megaseadramon":"수생형,용형,어드벤처","metalseadramon":"수생형,기계형,어드벤처,어둠의 사천왕,빌런","airdramon":"용형,어드벤처","megadramon":"용형,기계형,어드벤처,빌런","azulongmon":"용형,사대룡","unimon":"짐승형,조류형","omegamon":"기사형,기계형,어드벤처,로얄나이츠","gallantmoncrimsonmode":"기사형,테이머즈,로얄나이츠","beelzemonblastmode":"악마형,사수형,테이머즈,칠대마왕","imperialdramonpaladinmode":"용형,기사형,파워디지몬","keramon":"이형형,어드벤처,빌런","chrysalimon":"이형형,어드벤처,빌런","infermon":"이형형,어드벤처,빌런","diablomon":"이형형,어드벤처,빌런","mastertyrannomon":"공룡형","dinomon":"공룡형","picodevimon":"악마형,어드벤처,빌런","myotismon":"악마형,어드벤처,빌런","venommyotismon":"악마형,언데드형,어드벤처,빌런","gottsumon":"원소형,어드벤처,세이버즈,빌런","golemon":"원소형","gogmamon":"원소형","banchogolemon":"원소형,전사형,반쵸","icemon":"원소형","insekimon":"원소형","hagurumon":"기계형","guardromon":"기계형,어드벤처,테이머즈","andromon":"기계형,어드벤처","hiandromon":"기계형","mekanorimon":"기계형,사수형,어드벤처,빌런","gigadramon":"용형,기계형","goblimon":"짐승형,전사형,빌런","ogremon":"짐승형,전사형,어드벤처,빌런","rebellimon":"기계형,전사형","titamon":"전사형","digitamamon":"이형형,어드벤처,빌런","devitamamon":"악마형,이형형","floramon":"식물형","kiwimon":"조류형,식물형","delumon":"식물형","ceresmon":"조류형,식물형","gazimon":"짐승형,어드벤처,빌런","devidramon":"용형,악마형,빌런","mephismon":"악마형,마법사형,테이머즈,빌런","gulfmon":"악마형,짐승형,테이머즈,빌런","deltamon":"이형형,빌런","kimeramon":"이형형,파워디지몬,빌런","millenniummon":"이형형","gizamon":"수생형,파충류형,어드벤처,빌런","raremon":"언데드형,이형형,어드벤처,빌런","rareraremon":"언데드형,이형형","cyclomon":"공룡형,빌런","mametyramon":"공룡형","spinomon":"공룡형","ryudamon":"용형,X항체","ginryumon":"용형,X항체","hisaryumon":"용형,X항체","ouryumon":"용형,X항체","gaiomon":"용형,전사형,X항체","commandramon":"공룡형,사수형","shieldramon":"기계형,사수형","tankdramon":"기계형,사수형","darkdramon":"기계형,사수형","highcommandramon":"기계형,사수형","cargodramon":"기계형,사수형","brigadramon":"기계형,사수형"};
+const SYN_FORMS_RAW={"shoutmon":"용형,주인공","omegashoutmon":"용형,전사형","shoutmondx":"용형,기계형","shoutmonx4":"기계형,전사형","shoutmonx4k":"기계형,기사형","shoutmonx7":"기계형,전사형","gumdramon":"용형,주인공","arresterdramon":"용형,전사형","arresterdramonsm":"용형,전사형","arresterdramonbs":"용형,전사형","dorbickmon":"용형,전사형,빌런","agumon":"파충류형,어드벤처,주인공","gabumon":"짐승형,어드벤처,라이벌","palmon":"식물형,어드벤처","greymon":"공룡형,어드벤처","metalgreymon":"공룡형,기계형,어드벤처","wargreymon":"공룡형,전사형,어드벤처","skullgreymon":"공룡형,언데드형,어드벤처,빌런","garurumon":"짐승형,어드벤처","wargarurumon":"짐승형,전사형,어드벤처","metalgarurumon":"짐승형,기계형,어드벤처","togemon":"식물형,어드벤처","lilymon":"식물형,어드벤처","rosemon":"식물형,전사형","biyomon":"조류형,어드벤처","birdramon":"조류형,어드벤처","garudamon":"조류형,어드벤처","phoenixmon":"조류형,어드벤처","gomamon":"수생형,어드벤처","ikkakumon":"수생형,어드벤처","zudomon":"수생형,전사형,어드벤처","vikemon":"수생형,전사형,어드벤처","tentomon":"곤충형,어드벤처","kabuterimon":"곤충형,어드벤처","atlurkabuterimon":"곤충형,어드벤처","heraklekabuterimon":"곤충형,어드벤처","patamon":"짐승형,어드벤처","angemon":"천사형,어드벤처","holyangemon":"천사형,어드벤처","seraphimon":"천사형,어드벤처,삼대천사","plotmon":"짐승형,어드벤처","tailmon":"짐승형,어드벤처","angewomon":"천사형,어드벤처","ofanimon":"천사형,어드벤처,삼대천사","tyranomon":"공룡형","metaltyrannomon":"공룡형,기계형","mugendramon":"용형,기계형,어둠의 사천왕,빌런","cresgarurumon":"짐승형,전사형","vegimon":"식물형,빌런","blossomon":"식물형","lotosmon":"식물형,세이버즈","cockatrimon":"조류형,어드벤처,빌런","parrotmon":"조류형,어드벤처,빌런","eaglemon":"조류형","rukamon":"수생형","whamon":"수생형,어드벤처","plesiomon":"수생형","kuwagamon":"곤충형,어드벤처,빌런","okuwamon":"곤충형","grankuwagamon":"곤충형","pegasusmon":"짐승형,조류형,파워디지몬","hippogryphonmon":"짐승형,조류형","gryphonmon":"짐승형,조류형","devimon":"악마형,어드벤처,빌런","neodevimon":"악마형","donedevimon":"악마형,언데드형","ladydevimon":"악마형,어드벤처,빌런","lilithmon":"악마형,마법사형,칠대마왕","veemon":"용형,파워디지몬,주인공","exveemon":"용형,파워디지몬","paildramon":"용형,곤충형,파워디지몬","imperialdramon":"용형,파워디지몬","veedramon":"용형,파워디지몬","aeroveedramon":"용형,파워디지몬","ulforceveedramon":"용형,기사형,파워디지몬,로얄나이츠","flamedramon":"용형,전사형,파워디지몬","raidramon":"용형,짐승형,파워디지몬","magnamon":"용형,기사형,파워디지몬,로얄나이츠","wormmon":"곤충형,파워디지몬,라이벌","stingmon":"곤충형,파워디지몬","jewelbeemon":"곤충형","banchostingmon":"곤충형,전사형,반쵸","dinobeemon":"용형,곤충형","grandiskuwagamon":"곤충형,X항체","hawkmon":"조류형,파워디지몬","aquilamon":"조류형,파워디지몬","silphymon":"조류형,전사형,파워디지몬","valkyrimon":"조류형,전사형","halsemon":"조류형,파워디지몬","shurimon":"식물형,파워디지몬","armadillomon":"짐승형,파워디지몬","ankylomon":"공룡형,파워디지몬","shakkoumon":"이형형,파워디지몬","goldramon":"용형,사대룡","digmon":"곤충형,파워디지몬","submarimon":"수생형,기계형,파워디지몬","guilmon":"용형,테이머즈,주인공","growlmon":"용형,테이머즈","wargrowlmon":"용형,기계형,테이머즈","gallantmon":"기사형,테이머즈,로얄나이츠","renamon":"짐승형,테이머즈","kyubimon":"짐승형,테이머즈","taomon":"짐승형,마법사형,테이머즈","sakuyamon":"짐승형,마법사형,테이머즈","terriermon":"짐승형,테이머즈,라이벌","gargomon":"짐승형,사수형,테이머즈","rapidmon":"기계형,사수형,테이머즈","megagargomon":"기계형,사수형,테이머즈","impmon":"악마형,테이머즈,빌런","beelzemon":"악마형,사수형,테이머즈,칠대마왕,빌런","monodramon":"용형,테이머즈","strikedramon":"용형,전사형,테이머즈","cyberdramon":"용형,기계형,테이머즈","justimon":"기계형,전사형,테이머즈","saversagumon":"파충류형,세이버즈,주인공","geogreymon":"공룡형,세이버즈","rizegreymon":"공룡형,기계형,세이버즈","shinegreymon":"공룡형,전사형,세이버즈","gaomon":"짐승형,세이버즈,라이벌","gaogamon":"짐승형,세이버즈","machgaogamon":"짐승형,전사형,세이버즈","miragegaogamon":"짐승형,전사형,세이버즈","lalamon":"식물형,세이버즈","sunflowmon":"식물형,세이버즈","lilamon":"식물형,세이버즈","falcomon":"조류형,세이버즈","peckmon":"조류형,세이버즈","yatagaramon":"조류형,세이버즈","ravemon":"조류형,전사형,세이버즈","kudamon":"짐승형,세이버즈","reppamon":"짐승형,세이버즈","chirinmon":"짐승형,세이버즈","sleipmon":"짐승형,기사형,세이버즈,로얄나이츠","kamemon":"파충류형,세이버즈","gwappamon":"수생형,세이버즈","shawujinmon":"수생형,세이버즈","jumbogamemon":"수생형,기계형,세이버즈","woodmon":"식물형,어드벤처,빌런","cherrymon":"식물형,어드벤처,빌런","pinocchimon":"식물형,이형형,어드벤처,어둠의 사천왕,빌런","megidramon":"용형,테이머즈,사대룡,빌런","sakuyamonmiko":"짐승형,마법사형","goldrapidmon":"기계형,사수형,테이머즈","rhamphomon":"조류형,용형","azhdarmon":"용형","shinegreymonruin":"공룡형,전사형,세이버즈","blackmachgaogamon":"짐승형,기계형","diatrymon":"조류형","dinorexmon":"공룡형","mitamamon":"짐승형,마법사형","eldradimon":"수생형,파충류형","rusttyrannomon":"공룡형,기계형","kunemon":"곤충형","flymon":"곤충형","cannonbeemon":"곤충형,기계형,X항체","queenbeemon":"곤충형","snimon":"곤충형,빌런","scorpiomon":"곤충형,빌런","gokumon":"곤충형,전사형","candlemon":"원소형","meramon":"원소형","deathmeramon":"원소형,언데드형","boltmon":"기계형,이형형","wizarmon":"마법사형","mistymon":"마법사형,기사형","dynasmon":"용형,기사형,로얄나이츠","dracomon":"용형","coredramonblue":"용형","wingdramon":"용형","slayerdramon":"용형,기사형","coredramongreen":"용형","groundramon":"용형","breakdramon":"용형,기계형","dorumon":"짐승형,용형,X항체","dorugamon":"짐승형,용형,X항체","dorugreymon":"용형,X항체","dorugoramon":"용형,X항체","dexdorugamon":"용형,언데드형,X항체","dexdorugreymon":"용형,언데드형,X항체","dexdorugoramon":"용형,언데드형,X항체","elecmon":"짐승형,어드벤처","leomon":"짐승형,전사형,어드벤처","bancholeomon":"짐승형,전사형,세이버즈,반쵸","saberleomon":"짐승형,어드벤처","iceleomon":"짐승형,전사형","betamon":"파충류형,어드벤처","seadramon":"수생형,용형,어드벤처","megaseadramon":"수생형,용형,어드벤처","metalseadramon":"수생형,기계형,어드벤처,어둠의 사천왕,빌런","airdramon":"용형,어드벤처","megadramon":"용형,기계형,어드벤처,빌런","azulongmon":"용형,사대룡","unimon":"짐승형,조류형","omegamon":"기사형,기계형,어드벤처,로얄나이츠","gallantmoncrimsonmode":"기사형,테이머즈,로얄나이츠","beelzemonblastmode":"악마형,사수형,테이머즈,칠대마왕","imperialdramonpaladinmode":"용형,기사형,파워디지몬","keramon":"이형형,어드벤처,빌런","chrysalimon":"이형형,어드벤처,빌런","infermon":"이형형,어드벤처,빌런","diablomon":"이형형,어드벤처,빌런","mastertyrannomon":"공룡형","dinomon":"공룡형","picodevimon":"악마형,어드벤처,빌런","myotismon":"악마형,어드벤처,빌런","venommyotismon":"악마형,언데드형,어드벤처,빌런","gottsumon":"원소형,어드벤처,세이버즈,빌런","golemon":"원소형","gogmamon":"원소형","banchogolemon":"원소형,전사형,반쵸","icemon":"원소형","insekimon":"원소형","hagurumon":"기계형","guardromon":"기계형,어드벤처,테이머즈","andromon":"기계형,어드벤처","hiandromon":"기계형","mekanorimon":"기계형,사수형,어드벤처,빌런","gigadramon":"용형,기계형","goblimon":"짐승형,전사형,빌런","ogremon":"짐승형,전사형,어드벤처,빌런","rebellimon":"기계형,전사형","titamon":"전사형","digitamamon":"이형형,어드벤처,빌런","devitamamon":"악마형,이형형","floramon":"식물형","kiwimon":"조류형,식물형","delumon":"식물형","ceresmon":"조류형,식물형","gazimon":"짐승형,어드벤처,빌런","devidramon":"용형,악마형,빌런","mephismon":"악마형,마법사형,테이머즈,빌런","gulfmon":"악마형,짐승형,테이머즈,빌런","deltamon":"이형형,빌런","kimeramon":"이형형,파워디지몬,빌런","millenniummon":"이형형","gizamon":"수생형,파충류형,어드벤처,빌런","raremon":"언데드형,이형형,어드벤처,빌런","rareraremon":"언데드형,이형형","cyclomon":"공룡형,빌런","mametyramon":"공룡형","spinomon":"공룡형","ryudamon":"용형,X항체","ginryumon":"용형,X항체","hisaryumon":"용형,X항체","ouryumon":"용형,X항체","gaiomon":"용형,전사형,X항체","commandramon":"공룡형,사수형","shieldramon":"기계형,사수형","tankdramon":"기계형,사수형","darkdramon":"기계형,사수형","highcommandramon":"기계형,사수형","cargodramon":"기계형,사수형","brigadramon":"기계형,사수형"};
 
 const SYN_CFG={countDowned:true};
 const SYN_IMPL=new Set(); // 효과가 실제로 구현된 태그
