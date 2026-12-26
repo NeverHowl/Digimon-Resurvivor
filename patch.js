@@ -7,7 +7,7 @@
   if(window.DR_DEMO&&window.DR_DEMO.ids&&typeof v==='string'){const m=v.match(/assets\/digimon\/([^\/]+)\//);if(m&&!window.DR_DEMO.ids.includes(m[1].replace(/_v014fd$/,''))&&!/^(poweredmugendramon)$/.test(m[1]))return}
   if(typeof v==='string'&&/assets\/digimon\/mugendramon\//.test(v)&&!this.__idFb){this.__idFb=1;this.addEventListener('error',()=>{const fb=v.replace(/(assets\/digimon\/)(.*)/,(m,a,rest)=>a+rest.replace(/mugendramon/g,'poweredmugendramon'));d.set.call(this,fb)},{once:true})}
   d.set.call(this,v)}})}
-const DR_VERSION='0.18.37',DR_BUILD_LABEL='Element Stacks & FX',DR_TITLE='디지몬 RE:서바이버 v.'+DR_VERSION,DR_BADGE='BUILD v.'+DR_VERSION+' · '+DR_BUILD_LABEL;
+const DR_VERSION='0.18.41',DR_BUILD_LABEL='Augment Offers',DR_TITLE='디지몬 RE:서바이버 v.'+DR_VERSION,DR_BADGE='BUILD v.'+DR_VERSION+' · '+DR_BUILD_LABEL;
 let evoQuiet=0; // >0 while a practice trial is being assembled: its setup evolutions are silent
 if(!window.DR_SPRITE_DATA){const n=document.getElementById('gameErrorNotice');if(n){n.hidden=false;n.textContent='sprite_data.js 파일을 불러오지 못했습니다. patch.js와 같은 폴더에 함께 올렸는지 확인한 뒤 새로고침해 주세요.'}throw new Error('sprite_data.js missing')}
 const $=s=>document.querySelector(s), clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), rnd=(a,b)=>a+Math.random()*(b-a), dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -208,7 +208,7 @@ function update(dt){if(state!=='playing')return;if(ultimateState){updateUltimate
  vFollowUpdateIntent(dt,c,c.x-vFollowStartX);
  party.forEach((p,i)=>{if(i===active||p.dead||p.v180Vine)return;let slot=i>active?i-1:i,ang=slot===0?(vFollowSide<0?2.55:.59):(vFollowSide<0?-2.55:-.59),mainScale=(charDefs[c.form]?.scale||.5),subScale=(charDefs[p.form]?.scale||.5),formSpread=Math.max(0,(mainScale+subScale-1)*115),followX=112+formSpread,followY=86+formSpread*.55,tx=c.x+Math.cos(ang)*followX,ty=c.y+Math.sin(ang)*followY,dx=tx-p.x,dy=ty-p.y,d=Math.hypot(dx,dy);if(d>300&&!p.vFollowCrossing){p.x=tx;p.y=ty;p.dashMove=null;effects.push({type:'tagWarp',x:p.x,y:p.y,r:36,t:.16,color:'#78d9ff'})}else if(d>12){let catchup=d>165?2.8:d>95?1.65:1.15,step=Math.min(d,moveSpeed(p)*catchup*dt);p.x+=dx/d*step;p.y+=dy/d*step}if(p.vFollowCrossing&&d<80)p.vFollowCrossing=false;let t=nearestEnemy(p,charDefs[p.form].melee?190:540);if(t&&p.aiAutoCd<=0){basicAttack(p,t);p.aiAutoCd=3}});
  for(const e of enemies)enemyUpdate(e,dt);updateProjectiles(dt,false);updateEffects(dt,false);
- for(let i=eggs.length-1;i>=0;i--){if(dist(c,eggs[i])<38){let eg=eggs.splice(i,1)[0];modalQueue.push({type:'egg',id:eg.id});if(!paused)openNextModal()}}
+ for(let i=eggs.length-1;i>=0;i--){if(eggs[i].v173PracticeEgg&&dist(c,eggs[i])<38){let eg=eggs.splice(i,1)[0];modalQueue.push({type:'egg',id:eg.id});if(!paused)openNextModal()}}
  checkZoneReinforcements();
  enemies=enemies.filter(e=>!e.dead);if(boss&&boss.dead)boss=null;if(zoneActive&&!enemies.length&&!paused){zoneActive=false;zoneCleared=true;recoverBetweenFights();zoneIndex++;if(zoneIndex<zones.length)showMsg('AREA CLEAR · 다음 구역으로 이동',1000);else if(stage<MAX_STAGES)startNextStage();else{showMsg('PROTOTYPE v0.3.5 CLEAR · 빌드/속성/진화 테스트 완료!',4000);state='cleared';stopBGM()}}if(!zoneActive&&zoneIndex<zones.length&&dist(c,zones[zoneIndex])<(zones[zoneIndex].triggerR||zones[zoneIndex].r))triggerZone(zones[zoneIndex]);updateCamera(dt)}
 function updateProjectiles(dt,ultOnly){for(const p of projectiles){p.life-=dt;if(p.homing&&!p.enemy){let t=nearestEnemy(p,700);if(t){let a=Math.atan2(t.y-p.y,t.x-p.x),spd=Math.hypot(p.vx,p.vy);p.vx+=(Math.cos(a)*spd-p.vx)*dt*3.2;p.vy+=(Math.sin(a)*spd-p.vy)*dt*3.2}}p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.enemy){if(ultOnly)continue;const ch=activeChar();if(ch&&!ch.dead&&Math.hypot(p.x-ch.x,p.y-ch.y)<p.r+14){playerHit(ch,p.damage,p);p.life=0}}else for(const e of enemies){if(e.dead)continue;if(Math.hypot(p.x-e.x,p.y-e.y)<p.r+v101EnemyHitRadius(e)){if(p.explode){let anyHit=false;for(const x of enemies)if(!x.dead&&dist(x,e)<p.explode){let raw=p.damage+(p.centerBonus&&x===e?p.centerBonus:0);v10ProjectileHit(p,x,damage(raw,x.def),p.owner,p.element,p.burn||0,p.chill||0,p.spore||0,p.instantFreeze||false);anyHit=true}if(anyHit&&p.hitSfx)playAttackImpact(p.owner,p.hitSfx,p.hitSfxCtx,p.hitSfxVolMul||1);effects.push({type:'burst',x:e.x,y:e.y,r:p.explode,t:.3,color:p.color})}else{v10ProjectileHit(p,e,damage(p.damage,e.def),p.owner,p.element,p.burn||0,p.chill||0,p.spore||0,p.instantFreeze||false);if(p.hitSfx){if(p.hitSfx==='general')playGeneralHit(p.hitSfxVol||.72);else playAttackImpact(p.owner,p.hitSfx,p.hitSfxCtx,p.hitSfxVolMul||1)}if(p.markSpore)applyExplosiveSpore(e,p.owner)}p.life=0;break}}}projectiles=projectiles.filter(p=>p.life>0&&p.x>-200&&p.y>-200&&p.x<WORLD.w+200&&p.y<WORLD.h+200)}
@@ -2477,12 +2477,7 @@ v06SpawnMob=function(){
   let L=V06_LAYER_DATA[v06Run.layer];if(!L||v06Run.bossActive)return;
   let live=enemies.filter(e=>!e.dead&&!e.v173Object&&!e.v06BossId&&!e.v061RecruitElite),cap=v06Run.layer===1?Math.ceil(v061Layer1Cap()*1.2):Math.ceil(L.cap*1.2);
   if(live.length>=cap)return;
-  let pick;
-  if(v06Run.layer===1){
-    let chargers=live.filter(e=>e.kind==='charger').length,r=Math.random();
-    if(chargers>=v061Layer1ChargerCap())r=Math.min(r,.84);
-    pick=r<.50?['melee','chuumon']:r<.85?['ranged','numemon']:['charger','sukamon'];
-  }else pick=L.mobs[Math.floor(Math.random()*L.mobs.length)];
+  let pick=v38PickMob(L,live);
   enemies.push(v06MakeMob(pick[0],pick[1],pick[0]==='elite'))
 };
 
@@ -2504,7 +2499,7 @@ killEnemy=function(e,source){
   if(wasElite)e.kind='elite';
   if(!e.dead)return;
   if(controlled){
-    const guaranteed=party.length<3,drop=guaranteed||Math.random()<.18;
+    const guaranteed=party.length<3,drop=guaranteed||Math.random()<V38_ELITE_EGG;
     // Town gimmick eggs are independent of the legacy outstanding recruit-drop limit.
     if(drop&&!eggs.some(egg=>!egg.v173TownEgg)){spawnEgg(e.x,e.y);showMsg('강화 엘리트 격파 · 디지에그 드랍!',1100)}
     else if(!guaranteed)showMsg('강화 엘리트 격파',650);
@@ -2858,6 +2853,7 @@ openNextModal = function(){
 };
 
 v063CollectHealDrops = function(){
+  return; // v0.18.38: F키 상호작용으로 변경 (v38Interact)
   const c=activeChar(); if(!c||c.dead||paused||ultimateState)return;
   for(let i=healthDrops.length-1;i>=0;i--){
     const h=healthDrops[i]; if(Math.hypot(c.x-h.x,c.y-h.y)>h.r+28)continue;
@@ -4459,10 +4455,10 @@ showEggModal=function(id){
     const a=document.createElement('button');a.className='choice rare';a.innerHTML=cardHTML(`${d.name} 영입`,'새 개체 EVO 0 · 기존 동료 성장 유지');a.onclick=()=>{if(!$('#modal').classList.contains('show')||!box.contains(a))return;if(party.length>=3){showEggModal(id);return}const kept=party.slice(),q=leader&&kept.includes(leader)?leader:activeChar()||kept[0];if(!v181Recruit(null,()=>makeNew(q?q.x+45:WORLD.w/2,q?q.y+35:WORLD.h/2)))return;showMsg(`${d.name} 영입!`,1200);finish()};box.appendChild(a);
   }else{
     $('#modalSub').textContent=`파티가 가득 찼습니다. ${d.name}을(를) 영입하려면 교체할 동료를 선택하세요.`;
-    party.forEach((old,i)=>{const b=document.createElement('button');b.className='choice rare';b.innerHTML=cardHTML(`${old.name} → ${d.name} 영입`,`${i+1}번 멤버만 교체 · 다른 동료 성장 유지`);b.onclick=()=>{if(!$('#modal').classList.contains('show')||!box.contains(b))return;const kept=party.slice();if(kept[i]!==old){showEggModal(id);return}if(!v181Recruit(old,()=>makeNew(old.x,old.y)))return;showMsg(`${d.name} 영입 · ${old.name} 교체`,1200);finish(i===leaderSlot?i:null)};box.appendChild(b)});
+    party.forEach((old,i)=>{const b=document.createElement('button');b.className='choice rare';b.innerHTML=cardHTML(`${old.name} → ${d.name} 영입`,`${i+1}번 멤버만 교체 · 다른 동료 성장 유지`);b.onclick=()=>{if(!$('#modal').classList.contains('show')||!box.contains(b))return;const kept=party.slice();if(kept[i]!==old){showEggModal(id);return}if(!v181Recruit(old,()=>v38Inherit(makeNew(old.x,old.y),old)))return;showMsg(`${d.name} 영입 · ${old.name} 교체`,1200);finish(i===leaderSlot?i:null)};box.appendChild(b)});
   }
   // Rejecting an egg never writes an older roster over deaths or other changes.
-  const skip=document.createElement('button');skip.className='choice ghost';skip.innerHTML='<h3>넘기기 / 돌아가기</h3><p>알만 넘기고 기존 디지몬의 상태를 그대로 유지합니다.</p>';skip.onclick=()=>{if($('#modal').classList.contains('show')&&box.contains(skip))rhSkipEgg(id,finish)};box.appendChild(skip);if(typeof armChoiceInputLock==='function')armChoiceInputLock(700);
+  const skip=document.createElement('button');skip.className='choice ghost';skip.innerHTML='<h3>넘기기 / 돌아가기</h3><p>알만 넘기고 기존 디지몬의 상태를 그대로 유지합니다. 골드 '+V38_EGG_SKIP_GOLD+'G를 받습니다.</p>';skip.onclick=()=>{if($('#modal').classList.contains('show')&&box.contains(skip))rhSkipEgg(id,v38SkipFinish(finish))};box.appendChild(skip);if(typeof armChoiceInputLock==='function')armChoiceInputLock(700);
 };
 
 // Final draw wrapper: viewport culling, old cinematics, exact Q preview, diagnostics.
@@ -9579,8 +9575,8 @@ const V109_update=update;let v109Merchant=null,v109MerchantImg=new Image();v109M
 update=function(dt){const scheduled=v107NextMerchant;v107NextMerchant=Number.POSITIVE_INFINITY;let result;
  try{result=V109_update(dt)}finally{v107NextMerchant=scheduled}
  if(state!=='playing'||paused||ultimateState)return result;
- if(!v109Merchant&&v06Run.time>=v107NextMerchant&&!v06Run.bossActive&&!$('#modal').classList.contains('show')&&!v102Demo.active){const c=activeChar(),a=Math.random()*Math.PI*2;v109Merchant={x:clamp(c.x+Math.cos(a)*500,100,WORLD.w-100),y:clamp(c.y+Math.sin(a)*500,100,WORLD.h-100),t:0};showMsg('동글몬 상인이 근처에 나타났습니다',1600)}
- if(v109Merchant){let m=v109Merchant,c=activeChar();m.t+=dt;m.x=clamp(m.x+Math.cos(m.t*.9)*dt*12,60,WORLD.w-60);m.y=clamp(m.y+Math.sin(m.t*.7)*dt*12,60,WORLD.h-60);if(c&&!c.dead&&Math.hypot(c.x-m.x,c.y-m.y)<145){v109Merchant=null;v107ShopMoment()}}
+ if(!v109Merchant&&v06Run.time>=v107NextMerchant&&!v06Run.bossActive&&!v38GateActive()&&!$('#modal').classList.contains('show')&&!v102Demo.active){const c=activeChar(),a=Math.random()*Math.PI*2;v109Merchant={x:clamp(c.x+Math.cos(a)*500,100,WORLD.w-100),y:clamp(c.y+Math.sin(a)*500,100,WORLD.h-100),t:0};showMsg('동글몬 상인이 근처에 나타났습니다',1600)}
+ if(v109Merchant){let m=v109Merchant,c=activeChar();m.t+=dt;m.x=clamp(m.x+Math.cos(m.t*.9)*dt*12,60,WORLD.w-60);m.y=clamp(m.y+Math.sin(m.t*.7)*dt*12,60,WORLD.h-60);}
  for(const c of party){if(c.dead)continue;c.v109DashT=Math.max(0,(c.v109DashT||0)-dt);c.v109PowerT=Math.max(0,(c.v109PowerT||0)-dt);c.v109GibbsCd=Math.max(0,(c.v109GibbsCd||0)-dt);
   
   if(v107Has(c,'powerCharge'))c.v109PowerStacks=Math.min(10,(c.v109PowerStacks||0)+dt);
@@ -9590,7 +9586,7 @@ update=function(dt){const scheduled=v107NextMerchant;v107NextMerchant=Number.POS
 };
 const V109_draw=draw;
 draw=function(){V109_draw();if(!v109Merchant||state!=='playing')return;const m=v109Merchant,sx=W/2+(m.x-camera.x)*camera.zoom,sy=H/2+(m.y-camera.y)*camera.zoom;
- ctx.save();if(sx>=0&&sx<=W&&sy>=0&&sy<=H){if(v109MerchantImg.complete&&v109MerchantImg.naturalWidth){ctx.imageSmoothingEnabled=false;drawGroundShadow(sx,sy+14,v109MerchantImg,76);drawSpriteWithOutline(v109MerchantImg,sx-38,sy-62,76,76)}ctx.fillStyle='#ffe592';ctx.font='bold 13px sans-serif';ctx.textAlign='center';ctx.fillText('상인 · 접촉',sx,sy-68)}else{const x=clamp(sx,28,W-28),y=clamp(sy,28,H-28);ctx.fillStyle='#ffe592';ctx.beginPath();ctx.arc(x,y,17,0,Math.PI*2);ctx.fill();ctx.fillStyle='#283c52';ctx.textAlign='center';ctx.font='bold 16px sans-serif';ctx.fillText('➜',x,y+5)}ctx.restore()};
+ ctx.save();if(sx>=0&&sx<=W&&sy>=0&&sy<=H){if(v109MerchantImg.complete&&v109MerchantImg.naturalWidth){ctx.imageSmoothingEnabled=false;drawGroundShadow(sx,sy+14,v109MerchantImg,76);drawSpriteWithOutline(v109MerchantImg,sx-38,sy-62,76,76)}ctx.fillStyle='#ffe592';ctx.font='bold 13px sans-serif';ctx.textAlign='center';ctx.fillText('동글몬 상인',sx,sy-68)}else{const x=clamp(sx,28,W-28),y=clamp(sy,28,H-28);ctx.fillStyle='#ffe592';ctx.beginPath();ctx.arc(x,y,17,0,Math.PI*2);ctx.fill();ctx.fillStyle='#283c52';ctx.textAlign='center';ctx.font='bold 16px sans-serif';ctx.fillText('➜',x,y+5)}ctx.restore()};
 const V109_evoReward=cards.find(x=>x.id==='evo');
 if(V109_evoReward){V109_evoReward.desc='진화포인트 +15/30/55/90';V109_evoReward.apply=(c,m,r)=>{let n={common:15,rare:30,epic:55,legendary:90}[r]||15;grantEvo(c,n,'card')}}
 cards.push({id:'gold',cat:'general',name:'골드',desc:'공용 골드 +30/70/150/300',tags:[],global:true,apply:()=>{}});
@@ -9615,7 +9611,7 @@ function v109aBuyEgg(s,done){
  const base=v063BaseStarterFor,duplicate=party.some(c=>base(c)===s.id);
  const recruit=(old,i)=>{
   ensureStarterLoadout(s.id);
-  const c=v070InitPartnerProgress(mkChar(s.id)),a=old||activeChar();c.x=a?.x??WORLD.w/2;c.y=a?.y??WORLD.h/2;c.ult=30;
+  const c=v070InitPartnerProgress(mkChar(s.id)),a=old||activeChar();c.x=a?.x??WORLD.w/2;c.y=a?.y??WORLD.h/2;c.ult=30;if(old)v38Inherit(c,old);
   if(i==null)party.push(c);else{if(old?.v107Relics?.length)for(const relic of [...old.v107Relics])v107Stash.push({owner:old,relic});party[i]=c}
   showMsg(d.name+' 영입!',1200);done()
  };
@@ -21557,7 +21553,7 @@ function r173Layer(layer){
  else if(layer===5){for(let i=0;i<5;i++)r173Structure('idol')}
 }
 const R173_makeMob=v06MakeMob;v06MakeMob=function(role,sprite,...args){const e=R173_makeMob(role,sprite,...args);if(role==='melee'&&!e.tough){const ref=R173_makeMob('ranged',sprite,false);e.spd=ref.spd*1.2}return e};
-const R173_spawnMob=v06SpawnMob;v06SpawnMob=function(){const before=new Set(enemies);R173_spawnMob();const made=enemies.find(e=>!before.has(e)&&e.kind==='melee'&&!e.tough);if(!made)return;r173Map.meleeCredit+=.2;if(r173Map.meleeCredit>=1-1e-7){r173Map.meleeCredit-=1;const cap=Math.ceil((v06Run.layer===1?v061Layer1Cap():V06_LAYER_DATA[v06Run.layer].cap)*1.2);if(enemies.filter(e=>!e.dead&&!e.v173Object&&!e.v06BossId&&!e.v061RecruitElite).length<cap)enemies.push(v06MakeMob('melee',made.spriteId,false))}};
+// v0.18.38: 근거리 +20% 보정 장치 제거 (스폰 비율은 v38PickMob이 결정)
 // Specimens keep their enhancement. Idol enhancement applies only inside a live 360-unit aura.
 function r173MapBuffColor(e){
  if(!e||e.dead||e.v173Object||e.kind==='boss'||e.v06BossId)return null;
@@ -25949,15 +25945,15 @@ killEnemy=function(e,c,...rest){
 //  · 정책(v0.18.25 확정): 판매·교체·전투불능 제거 시 증강은 '파티 증강 보관함'으로 이동(재장착 가능) / 조그레스는 피제물의 레벨을 합산해 이전 / 기적 부활은 개체 복원(V181_GROWTH)으로 유지 / 런이 끝나면 초기화(다회차 메모리와 무관).
 //  · 수치는 모두 AUG_TUNE 한 곳에 있다. ※ 현재 값은 임시(미승인) 수치다.
 const AUG_TUNE={
- finisher:{hp:.30,base:.20,per:.10,linearLv:5,tail:.04,eliteMul:.5},
- swap:{radius:140,radiusPer:12,coef:.8,coefPer:.4,linearLv:5,tail:.15,cd:1,maxTargets:16},
+ finisher:{hp:.30,base:1.0,per:.10,linearLv:5,tail:.04},
+ swap:{radius:200,radiusPer:12,coef:1.0,coefPer:.4,linearLv:5,tail:.15,cd:1,maxTargets:16},
  // 획득(v0.18.25a 임시값 · 미승인): 증강 이벤트 확률(레벨업 / 엘리트 / 보스) → 이벤트가 나면 서로 다른 증강 N장(counts = 1·2·3장 확률) / 레벨업 창 버튼 상한
- reward:{lvUp:.06,elite:.15,boss:.25,counts:[.70,.25,.05],maxButtons:6},
+ reward:{lvUp:.06,elite:.15,boss:.25,counts:[.70,.25,.05],maxButtons:6,extra:.30,extraCap:4}, // extra: 보유 증강 1종마다 추가 등장 확률 / extraCap: 한 창의 추가 카드 상한(임시)
  // v0.18.26 증강 8종 (임시값 · 미승인). curve = base + per×(레벨-1) (linearLv까지) + tail×(초과 레벨)
- first:{base:1.0,per:.25,linearLv:999,tail:0,guard:.1,dur:5},          // 선제 타격: 추가피해 +100%, 레벨당 +25% · 방어력 무시 · 이후 적 피해 -90% 5초
+ first:{base:3.0,per:.25,linearLv:999,tail:0,guard:.1,dur:5},          // 선제 타격: 추가피해 +100%, 레벨당 +25% · 방어력 무시 · 이후 적 피해 -90% 5초
  bomb:{coef:.5,coefPer:.2,linearLv:5,tail:.08,count:3,fuse:1,radius:90,cd:.25,maxTargets:16},  // 시한폭탄 도주
  dodge:{base:1.0,per:.25,linearLv:999,tail:0,window:3,buff:4},         // 회피 반격: 저스트 회피 후 3초 안의 첫 E +100%, 레벨당 +25%
- momentum:{base:.1,per:.1,linearLv:999,tail:0},                        // 여세의 타격: 평타 적중마다 E 쿨타임 -0.1초, 레벨당 +0.1초 (상한 없음)
+ momentum:{base:.2,per:.1,linearLv:999,tail:0},                        // 여세의 타격: 평타 적중마다 E 쿨타임 -0.1초, 레벨당 +0.1초 (상한 없음)
  regen:{base:.010,per:.004,linearLv:5,tail:.001,dur:5},                // 회복의 바람: 매초 최대 체력의 1.0% → 2.6%
  thorns:{base:.4,per:.15,linearLv:5,tail:.05,radius:220,radiusPer:15,cd:.5,maxTargets:16}, // 가시갑옷
  blast:{coef:.3,per:.1,linearLv:5,tail:.04,radius:110,radiusPer:8,cd:.2,maxTargets:16},    // 폭발 펀치
@@ -25966,7 +25962,7 @@ const AUG_TUNE={
 const AUG_CAP={frame:24};
 function augCurve(lv,base,per,linearLv,tail){const n=Math.max(1,lv);return base+per*(Math.min(n,linearLv)-1)+tail*Math.max(0,n-linearLv)}
 const AUG_DEFS={
- finisher:{no:10,name:'최후의 일격',desc:lv=>{const T=AUG_TUNE.finisher;return `체력 ${Math.round(T.hp*100)}% 이하 적에게 주는 피해 +${Math.round(augCurve(lv,T.base,T.per,T.linearLv,T.tail)*100)}% (엘리트·보스는 절반)`}},
+ finisher:{no:10,name:'최후의 일격',desc:lv=>{const T=AUG_TUNE.finisher;return `체력 ${Math.round(T.hp*100)}% 이하 적에게 주는 피해 +${Math.round(augCurve(lv,T.base,T.per,T.linearLv,T.tail)*100)}%`}},
  swapAssault:{no:13,name:'교대 강습',desc:lv=>{const T=AUG_TUNE.swap;return `태그로 등장하면 주변에 충격파 · 공격력의 ${Math.round(augCurve(lv,T.coef,T.coefPer,T.linearLv,T.tail)*100)}% 피해 · 범위 ${Math.round(T.radius+T.radiusPer*(lv-1))} · 재발동 ${T.cd}초`}},
  firstStrike:{no:1,name:'선제 타격',desc:lv=>{const T=AUG_TUNE.first;return `체력이 가득 찬 적에게 E 피해 +${Math.round(augCurve(lv,T.base,T.per,T.linearLv,T.tail)*100)}% 추가 (방어력 무시) · 발동 후 그 적이 받는 피해 -${Math.round((1-T.guard)*100)}% (${T.dur}초)`}},
  dashBomb:{no:2,name:'시한폭탄 도주',desc:lv=>{const T=AUG_TUNE.bomb;return `대쉬 경로에 시한폭탄 ${T.count}개 설치 · ${T.fuse}초 뒤 폭발 · 공격력의 ${Math.round(augCurve(lv,T.coef,T.coefPer,T.linearLv,T.tail)*100)}% 피해 · 범위 ${T.radius}`}},
@@ -26029,7 +26025,7 @@ const AUG_fuse=v15Fuse;v15Fuse=function(c,p,id){const donor=p&&p.aug?{...p.aug}:
 AUG_HITMODS.push((e,src,org)=>{
  const lv=augLv(src,'finisher');if(!lv||org==='aug')return 1;
  const T=AUG_TUNE.finisher;if(!(e.maxHp>0)||e.hp/e.maxHp>T.hp)return 1;
- let b=augCurve(lv,T.base,T.per,T.linearLv,T.tail);if(e.kind==='elite'||e.kind==='boss')b*=T.eliteMul;return 1+b});
+ let b=augCurve(lv,T.base,T.per,T.linearLv,T.tail);return 1+b});
 augOn('TAG_IN',p=>{
  const c=p.c,lv=augLv(c,'swapAssault');if(!lv)return;
  const T=AUG_TUNE.swap;if(!augGate(c,'swapAssault',T.cd))return;
@@ -26142,16 +26138,28 @@ for(const id of ['v108BuffSearch','v108BuffCategory','v108BuffRarity'])$('#'+id)
 // 카드를 고르면 바로 대상 파티원 선택. 같은 증강을 다시 얻으면 그 개체의 레벨이 오른다.
 // 판매·교체·제거된 개체의 증강은 파티 증강 보관함으로 이동하고 다른 개체에 장착할 수 있다.
 function augChance(k){return AUG.force&&v102Demo&&v102Demo.active?1:(AUG_TUNE.reward[k]||0)}
-function augRollSet(){
+function augRollSet(exclude){
  // 증강 이벤트가 났을 때: 서로 다른 증강 1~3종(counts 확률). 체험장 강제 모드는 항상 최대 장수.
- const ids=Object.keys(AUG_DEFS),C=AUG_TUNE.reward.counts;let n=1,r=Math.random(),acc=0;
+ // exclude: 이번 창에서 보유 증강이 추가로 등장했다면 보유 증강 전체를 일반 추첨에서 뺀다(v0.18.41).
+ const ex=new Set(exclude||[]),ids=Object.keys(AUG_DEFS).filter(id=>!ex.has(id)),C=AUG_TUNE.reward.counts;let n=1,r=Math.random(),acc=0;
  if(AUG.force&&v102Demo&&v102Demo.active)n=C.length;else for(let i=0;i<C.length;i++){acc+=C[i];if(r<acc){n=i+1;break}}
  for(let i=ids.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]]}
  return ids.slice(0,Math.min(n,ids.length))}
+// v0.18.41 보유 증강 추가 등장: 파티가 가진 증강 종류마다 독립적으로 extra 확률. 일반 증강 이벤트와 별개로 굴리고, 카드는 기존 보상에 '추가'된다.
+function augOwnedIds(){return Object.keys(AUG_DEFS).filter(id=>party.some(c=>augLv(c,id)>0))}
+function augRollExtras(){
+ const R=AUG_TUNE.reward,forced=AUG.force&&v102Demo&&v102Demo.active,out=[];
+ for(const id of augOwnedIds())if(forced||Math.random()<R.extra)out.push(id);
+ for(let i=out.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[out[i],out[j]]=[out[j],out[i]]}
+ return out.slice(0,R.extraCap)}
+// 한 창의 증강 구성: {extras: 보유 증강 추가 카드, base: 일반 증강 카드}. 추가 카드가 있으면 일반 추첨에서는 보유 증강을 제외한다.
+function augRollWindow(chance){
+ const extras=augRollExtras(),event=Math.random()<chance;
+ return {extras,base:event?augRollSet(extras.length?augOwnedIds():[]):[]}}
 function augOwnedText(id){const own=party.filter(c=>augLv(c,id)>0).map(c=>`${c.name} Lv.${augLv(c,id)}`);return own.length?'파티 보유: '+own.join(' · '):'파티 보유 없음'}
 // 증강 1종 = 보상 카드 1장. 누르면 바로 대상 파티원 선택.
-function augCard(id,done,back){const d=AUG_DEFS[id],b=document.createElement('button');b.className='choice epic';b.dataset.aug=id;
- const sp=document.createElement('span');sp.className='rarity';sp.textContent='증강';
+function augCard(id,done,back,extra){const d=AUG_DEFS[id],b=document.createElement('button');b.className='choice epic';b.dataset.aug=id;if(extra)b.dataset.augExtra='1';
+ const sp=document.createElement('span');sp.className='rarity';sp.textContent=extra?'증강 · 추가':'증강';
  const h=document.createElement('h3');h.textContent=d.name;const p=document.createElement('p');p.textContent=d.desc(1);const sm=document.createElement('small');sm.textContent=augOwnedText(id);
  b.append(sp,h,p,sm);b.onclick=()=>augPickTarget(id,1,done,back);return b}
 // 선택지 아래에 보조 문구를 덧붙인다(설명문은 번역 규칙이 그대로 적용되도록 따로 둔다).
@@ -26170,8 +26178,8 @@ const AUG_reward=showBuffModal;
 showBuffModal=function(){
  const r=AUG_reward.apply(this,arguments);
  if(typeof v080RewardBackRender!=='function')return r;
- let ids=[];
- function roll(){ids=Math.random()<augChance('lvUp')?augRollSet():[]}
+ let ids=[],extras=[];
+ function roll(){const w=augRollWindow(augChance('lvUp'));ids=w.base;extras=w.extras}
  function inject(){
   const box=$('#choices'),done=()=>{v080RewardBackRender=null;closeModal()};
   for(const id of ids){
@@ -26180,7 +26188,8 @@ showBuffModal=function(){
    const cand=bs.slice(2).filter(b=>!b.dataset.aug&&!/^(유물 ·|서브웨폰 · 고정)/.test(b.querySelector('small')?.textContent||''));
    const old=cand.at(-1),nb=augCard(id,done,back);
    // 바꿀 카드가 없으면 카드를 빼지 않고 추가한다(전체 버튼 상한 안에서).
-   if(old)old.replaceWith(nb);else if(bs.length<AUG_TUNE.reward.maxButtons)box.appendChild(nb)}}
+   if(old)old.replaceWith(nb);else if(bs.length<AUG_TUNE.reward.maxButtons)box.appendChild(nb)}
+  for(const id of extras)box.appendChild(augCard(id,done,back,true))}
  const oldBack=v080RewardBackRender;
  function back(){oldBack();v080RewardBackRender=back;currentRewardRender=crr;inject();hook()}
  // 무료 리롤 버튼은 기존 코드가 목록만 다시 그리므로(현재 렌더 함수를 거치지 않음) 같은 횟수에 증강 확률도 다시 굴린다.
@@ -26195,10 +26204,12 @@ showBuffModal=function(){
 const AUG_elite=v068ShowEliteBossReward;
 v068ShowEliteBossReward=function(tier){
  const r=AUG_elite.apply(this,arguments);
- if(!(Math.random()<augChance(tier==='boss'?'boss':'elite')))return r;
- const box=$('#choices'),title=$('#modalTitle').textContent,sub=$('#modalSub').textContent,ids=augRollSet(),made=[];
+ const win=augRollWindow(augChance(tier==='boss'?'boss':'elite'));
+ if(!win.base.length&&!win.extras.length)return r;
+ const box=$('#choices'),title=$('#modalTitle').textContent,sub=$('#modalSub').textContent,ids=win.base,made=[];
  let back;
  for(const id of ids){const nb=augCard(id,()=>closeModal(),()=>back());made.push(nb);box.appendChild(nb)}
+ for(const id of win.extras){const nb=augCard(id,()=>closeModal(),()=>back(),true);made.push(nb);box.appendChild(nb)}
  const kids=[...box.children];
  back=()=>{box.className='choices';box.replaceChildren(...kids);$('#modalTitle').textContent=title;$('#modalSub').textContent=sub;$('#rerollBtn').style.display='none'};
  return r};
@@ -26917,6 +26928,172 @@ const SYN6_upd=update;
 update=function(dt){const r=SYN6_upd(dt);if(state==='playing'&&!paused&&!ultimateState)sxTick6(dt);return r};
 const SYN6_init=initGame;
 initGame=function(...a){const r=SYN6_init.apply(this,a);Object.assign(SYN,{royalAt:0,royalBusy:false,qBoost:null,qGrace:0,q:[]});return r};
+
+// ===== v0.18.38 · 스폰 비율 / F 상호작용 / 보스 전 상인 / 디지에그 보상 =====
+const V38_EGG_SKIP_GOLD=250,V38_ELITE_EGG=.30,V38_RANGE={heal:110,egg:110,merchant:160},V38_GAP=130; // 임시 수치: 넘기기 골드 · 상호작용 범위 · 드랍 간격
+const V38_MIX={1:[.8,.1,.1],2:[.8,.1,.1],3:[.8,.1,.1],4:[.7,.1,.2],5:[.7,.1,.2]}; // 근거리 / 원거리 / 돌진형
+function v38PickMob(L,live){
+ const mix=V38_MIX[v06Run.layer]||V38_MIX[1],r=Math.random();let role=r<mix[0]?'melee':r<mix[0]+mix[1]?'ranged':'charger';
+ if(v06Run.layer===1&&role==='charger'&&live.filter(e=>e.kind==='charger').length>=v061Layer1ChargerCap())role='melee';
+ let pool=L.mobs.filter(m=>m[0]===role);
+ if(!pool.length&&role==='ranged')pool=[['ranged','airdramon']];
+ if(!pool.length)pool=L.mobs.filter(m=>m[0]==='melee');
+ return pool[Math.floor(Math.random()*pool.length)]
+}
+// ---- 진화 포인트 계승: 현재 EP + 지금까지 진화에 사용한 EP ----
+function v38TotalEp(c){return Math.max(0,(c?.ep||0)+(c?.v38EpSpent||0))}
+function v38Inherit(nc,old){if(!nc||!old)return nc;nc.ep=Math.round(v38TotalEp(old)*10)/10;nc.v38EpSpent=0;nc.v38EpLast=nc.ep;return nc}
+const V38_evolve=evolve;
+evolve=function(c,...a){if(c&&party.includes(c)){const d=(c.v38EpLast??c.ep)-(c.ep||0);if(d>.001)c.v38EpSpent=(c.v38EpSpent||0)+d}const r=V38_evolve(c,...a);if(c)c.v38EpLast=c.ep;return r};
+function v38SkipFinish(f){return(...a)=>{v107Gold+=V38_EGG_SKIP_GOLD;showMsg(`디지에그를 넘기고 ${V38_EGG_SKIP_GOLD}G 획득`,1500);return f(...a)}}
+// ---- 드랍 간격 ----
+function v38Pickups(skip){const out=[];for(const h of healthDrops)if(!skip.includes(h))out.push(h);for(const g of eggs)if(!skip.includes(g))out.push(g);if(v109Merchant&&!skip.includes(v109Merchant))out.push(v109Merchant);return out}
+function v38Spread(x,y,heals,egs){
+ const items=[...heals,...egs];if(!items.length)return;const others=v38Pickups(items),placed=[];
+ for(const it of items){
+  let px=it.x,py=it.y,ok=false;
+  for(let k=0;k<60&&!ok;k++){
+   const rad=k===0&&!placed.length?0:V38_GAP+4+Math.floor(k/6)*18,a=Math.random()*Math.PI*2;
+   px=clamp(x+Math.cos(a)*rad,70,WORLD.w-70);py=clamp(y+Math.sin(a)*rad,70,WORLD.h-70);
+   ok=[...others,...placed].every(o=>Math.hypot(o.x-px,o.y-py)>=V38_GAP)
+  }
+  it.x=px;it.y=py;placed.push(it)
+ }
+}
+const V38_kill=killEnemy;
+killEnemy=function(e,source){
+ if(!e||e.dead)return V38_kill(e,source);
+ const elite=e.kind==='elite'&&!e.v173Object,rec=!!e.v061RecruitElite,x=e.x,y=e.y,h0=healthDrops.length,g0=eggs.length;
+ const r=V38_kill(e,source);
+ if(!e.dead)return r;
+ if(elite&&!rec&&Math.random()<V38_ELITE_EGG&&!eggs.some(g=>!g.v173TownEgg&&!g.v173PracticeEgg)){spawnEgg(x,y);if(eggs.length>g0)showMsg('엘리트 격파 · 디지에그 드랍!',1100)}
+ v38Spread(x,y,healthDrops.slice(h0),eggs.slice(g0));
+ return r
+};
+// ---- F 상호작용 ----
+function v38Targets(){
+ const out=[];
+ for(const h of healthDrops)out.push({k:'heal',o:h,x:h.x,y:h.y,R:V38_RANGE.heal,dy:-34,label:'회복 데이터'});
+ for(const g of eggs)if(!g.v173PracticeEgg)out.push({k:'egg',o:g,x:g.x,y:g.y,R:V38_RANGE.egg,dy:-42,label:'디지에그'});
+ if(v109Merchant)out.push({k:'merchant',o:v109Merchant,x:v109Merchant.x,y:v109Merchant.y,R:V38_RANGE.merchant,dy:-84,label:'동글몬 상인'});
+ return out
+}
+function v38Nearest(){
+ const c=activeChar();if(!c||c.dead)return null;let best=null,bd=1e9;
+ for(const t of v38Targets()){const d=Math.hypot(c.x-t.x,c.y-t.y);if(d<=t.R&&d<bd){bd=d;best=t}}
+ return best
+}
+function v38Interact(){
+ if(!vMobileCanControl())return false;const t=v38Nearest();if(!t)return false;
+ if(t.k==='heal'){const i=healthDrops.indexOf(t.o);if(i<0)return false;healthDrops.splice(i,1);modalQueue.push({type:'heal',heal:t.o.heal,boss:t.o.boss});openNextModal()}
+ else if(t.k==='egg'){const i=eggs.indexOf(t.o);if(i<0)return false;eggs.splice(i,1);modalQueue.push({type:'egg',id:t.o.id});if(!paused)openNextModal()}
+ else{const m=v109Merchant;v109Merchant=null;const keep=v107NextMerchant;if(m?.v38Gate&&v38Gate.st==='shop')v38Gate.opened=true;v107ShopMoment();if(m?.v38Gate)v107NextMerchant=keep}
+ return true
+}
+addEventListener('keydown',e=>{if(e.code!=='KeyF'||e.repeat||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName||''))return;if(v38Interact())e.preventDefault()});
+const v38Btn=document.createElement('button');v38Btn.id='v38FBtn';v38Btn.type='button';v38Btn.textContent='F';v38Btn.hidden=true;
+const v38Style=document.createElement('style');v38Style.textContent='#v38FBtn{position:fixed;right:16px;top:50%;transform:translateY(-50%);width:76px;height:76px;border-radius:50%;border:3px solid #fff3b0;background:rgba(40,60,82,.88);color:#ffe592;font:bold 30px sans-serif;z-index:60;touch-action:none;box-shadow:0 0 14px rgba(255,229,146,.6)}#v38FBtn[hidden]{display:none}';
+document.head.appendChild(v38Style);document.body.appendChild(v38Btn);
+v38Btn.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();v38Interact()});
+// ---- 보스 전 상인 ----
+let v38Gate={st:'idle'};
+function v38GateActive(){return v38Gate.st==='clear'||v38Gate.st==='shop'}
+const V38_spawnBoss=v06SpawnBoss;
+v06SpawnBoss=function(id,atCenter=false,...rest){
+ if(atCenter||v102Demo?.active||v38Gate.st==='go'){if(v38Gate.st==='go')v38Gate={st:'idle'};return V38_spawnBoss(id,atCenter,...rest)}
+ if(v38Gate.st==='idle'){v38Wipe();v38Gate={st:'shop'};v38GateMerchant()}
+};
+function v38Wipe(){ // 보스 직전: 잡몹은 보상 없이 사라지고 정비 시간이 주어진다
+ let n=0;for(const e of enemies){if(e.dead||e.v173Object||e.v06BossId||e.kind==='object')continue;e.dead=true;if(n++<40)effects.push({type:'burst',x:e.x,y:e.y,r:36,t:.35,color:'#bfe9ff'})}
+ enemies=enemies.filter(e=>!e.dead);projectiles=projectiles.filter(p=>!p.enemy)
+}
+function v38GateMerchant(){
+ const c=activeChar();
+ if(!v109Merchant){const a=Math.random()*Math.PI*2;v109Merchant={x:clamp(c.x+Math.cos(a)*280,100,WORLD.w-100),y:clamp(c.y+Math.sin(a)*280,100,WORLD.h-100),t:0,v38Gate:true}}
+ v38Gate.st='shop';showMsg('보스 접근 · 잡몹이 사라지고 상인이 나타났습니다',2600)
+}
+const V38_update=update;
+update=function(dt){
+ const live=state==='playing'&&!paused&&!ultimateState;
+ if(live){
+  for(const c of party)c.v38EpLast=c.ep;
+  if(v38GateActive()){v06Run.spawnT=Math.max(v06Run.spawnT,1);if(v06Run.spiritT<5)v06Run.spiritT=5;v06Run.recruitEliteDue=Math.max(v06Run.recruitEliteDue||0,v06Run.time+30)}
+ }
+ const r=V38_update(dt);
+ if(live&&v38Gate.st!=='idle'){
+  const g=v38Gate;
+  if(g.st==='shop'){if(g.opened){if(!$('#modal').classList.contains('show')&&!paused)g.st='go'}else if(!v109Merchant)v38GateMerchant()}
+ }
+ return r
+};
+const V38_init=initGame;
+initGame=function(){v38Gate={st:'idle'};return V38_init()};
+// ---- 안내 표시 ----
+function v38Badge(sx,sy,text){
+ ctx.save();ctx.font='bold 14px sans-serif';const w=ctx.measureText(text).width+38,h=26,x=sx-w/2,y=sy-h/2;
+ ctx.fillStyle='rgba(20,34,50,.9)';ctx.strokeStyle='#ffe592';ctx.lineWidth=2;ctx.beginPath();ctx.roundRect?ctx.roundRect(x,y,w,h,8):ctx.rect(x,y,w,h);ctx.fill();ctx.stroke();
+ ctx.fillStyle='#ffe592';ctx.fillRect(x+6,y+4,18,18);ctx.fillStyle='#1b2a3a';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('F',x+15,y+14);
+ ctx.fillStyle='#fff';ctx.textAlign='left';ctx.fillText(text,x+30,y+14);ctx.restore()
+}
+const V38_draw=draw;
+draw=function(){
+ V38_draw();
+ const can=state==='playing'&&vMobileCanControl(),t=can?v38Nearest():null;
+ v38Btn.hidden=!(vTouchViewport&&t);
+ if(state!=='playing')return;
+ if(t){const sx=W/2+(t.x-camera.x)*camera.zoom,sy=H/2+(t.y-camera.y)*camera.zoom;
+  ctx.save();ctx.strokeStyle='rgba(255,229,146,.8)';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(sx,sy+10,26,10,0,0,Math.PI*2);ctx.stroke();ctx.restore();
+  v38Badge(sx,sy+t.dy,t.label)}
+ if(v38Gate.st==='clear'||v38Gate.st==='shop'){
+  ctx.save();ctx.font='bold 17px sans-serif';ctx.textAlign='center';ctx.lineWidth=4;ctx.strokeStyle='#000';ctx.fillStyle='#ffe592';
+  const txt=(vTouchViewport?'상인에게 다가가 F 버튼 · 보스전 시작':'상인에게 다가가 F · 보스전 시작');
+  ctx.strokeText(txt,W/2,112);ctx.fillText(txt,W/2,112);ctx.restore()}
+};
+
+// ===== v0.18.39 · 하단 스킬 UI 개편: 고유스킬 3 + 서브웨폰 3, 궁극기 카드 삭제, 쿨다운 표시 전용 =====
+(()=>{const st=document.createElement('style');st.textContent=`
+#skillHud .skillSlot{pointer-events:none}
+#qSlot{display:none!important}
+#skillHud .skillSlot .cd{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#skillHud .skillSlot .key{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#skillHud .skillSlot.v39Act{box-shadow:0 0 0 2px #ffe592}
+#skillHud .skillSlot.v39Empty{opacity:.32;border-style:dashed;min-height:72px;display:flex;align-items:center;justify-content:center;color:#6f819f;font-size:18px}
+@media(max-width:1500px){#skillHud{gap:5px}#skillHud .skillSlot{min-width:74px;max-width:84px;padding:5px 5px}#skillHud .skillSlot .name{font-size:11px}#skillHud .skillSlot .cd{font-size:12px}#skillHud .skillSlot .mini{font-size:9px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
+@media(max-width:900px){#skillHud{gap:4px}#skillHud .skillSlot{min-width:62px;max-width:78px;padding:4px 4px}#skillHud .skillSlot .name{font-size:10px}#skillHud .skillSlot .cd{font-size:12px}#skillHud .skillSlot .mini{display:none}#skillHud .skillSlot.v39Empty{min-height:54px}}
+`;document.head.appendChild(st)})();
+function v39Alt(i){
+ let el=document.getElementById('v39E'+i);
+ if(!el){el=document.createElement('div');el.id='v39E'+i;el.className='skillSlot';document.getElementById('skillHud').appendChild(el)}
+ return el
+}
+function v39EmptyCard(el,order){if(el.dataset.v39!=='empty'){el.dataset.v39='empty';el.className='skillSlot v39Empty';el.innerHTML='—'}el.style.display='flex';el.style.order=order;el.removeAttribute('data-cd');el.removeAttribute('data-rdy');el.style.removeProperty('--cdp')}
+const V39_hud=drawHud;
+drawHud=function(){
+ V39_hud();
+ const hud=document.getElementById('skillHud'),eSlot=document.getElementById('eSlot');if(!hud||!eSlot)return;
+ const ai=Math.max(0,party.indexOf(activeChar())),act=party[ai];
+ for(let i=0;i<3;i++){
+  const m=party[i],alt=v39Alt(i),sub=document.getElementById('sub'+(i+1));
+  // 고유스킬 카드
+  if(i===ai&&act){
+   alt.style.display='none';eSlot.style.display='';eSlot.style.order=i;eSlot.classList.add('v39Act');
+   const k=eSlot.querySelector('.key');if(k)k.textContent='E · '+act.name;const cdn=eSlot.querySelector('.cd');if(cdn&&cdn.textContent.startsWith('CHARGE '))cdn.textContent=cdn.textContent.replace('CHARGE ','⚡ ');
+  }else if(m){
+   alt.style.display='';alt.style.order=i;alt.dataset.v39='';
+   const gab=GAB_LINE.has(m.form),dead=!!m.dead,ready=!dead&&(gab?m.eCharges>0:(m.skillCd||0)<=0);
+   const txt=dead?'DOWN':gab?`⚡ ${m.eCharges}/2`:((m.skillCd||0)>0?m.skillCd.toFixed(1)+'s':'READY');
+      const sig=m.form+'|'+txt+'|'+ready+'|'+m.name;
+   if(alt.dataset.sig!==sig){alt.dataset.sig=sig;alt.className='skillSlot'+(ready?' ready':'');alt.innerHTML=`<div class="key">E · ${m.name}</div><div class="name" title="${alt.dataset.nm||''}">주특기</div><div class="cd">${txt}</div><div class="mini">${passiveDefs[m.passive]?.name||''}</div>`}
+   if(m.__cdv&&m.__cdv.e)cdvSlot(alt,m.__cdv.e,'e',true)
+  }else{alt.dataset.sig='';v39EmptyCard(alt,i)}
+  // 서브웨폰 카드
+  if(sub){
+   if(m){sub.dataset.v39='';sub.style.display='block';sub.style.order=3+i;if(i===ai)sub.classList.add('v39Act');else sub.classList.remove('v39Act')}
+   else{v39EmptyCard(sub,3+i)}
+  }
+ }
+ const q=document.getElementById('qSlot');if(q)q.style.order=9
+};
 
 // Local persistence is deliberately opt-in and separate from memory upgrades.
 function rhRead(){let raw;try{raw=localStorage.getItem(RH_KEY)}catch(e){throw Error('브라우저 저장소를 사용할 수 없습니다.')}if(!raw)return {schema:1,runs:[]};const d=JSON.parse(raw);if(d.schema!==1||!Array.isArray(d.runs)||d.runs.some(r=>!r||typeof r.uid!=='string'||!Array.isArray(r.events)||!r.members))throw Error('저장된 런 기록을 읽을 수 없습니다. 기존 데이터는 변경하지 않았습니다.');return d}
