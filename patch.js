@@ -7,7 +7,7 @@
   if(window.DR_DEMO&&window.DR_DEMO.ids&&typeof v==='string'){const m=v.match(/assets\/digimon\/([^\/]+)\//);if(m&&!window.DR_DEMO.ids.includes(m[1].replace(/_v014fd$/,''))&&!/^(poweredmugendramon)$/.test(m[1]))return}
   if(typeof v==='string'&&/assets\/digimon\/mugendramon\//.test(v)&&!this.__idFb){this.__idFb=1;this.addEventListener('error',()=>{const fb=v.replace(/(assets\/digimon\/)(.*)/,(m,a,rest)=>a+rest.replace(/mugendramon/g,'poweredmugendramon'));d.set.call(this,fb)},{once:true})}
   d.set.call(this,v)}})}
-const DR_VERSION='0.18.41a',DR_BUILD_LABEL='Digital Attribute Revision',DR_TITLE='디지몬 RE:서바이버 v.'+DR_VERSION,DR_BADGE='BUILD v.'+DR_VERSION+' · '+DR_BUILD_LABEL;
+const DR_VERSION='0.18.42b',DR_BUILD_LABEL='Gate Merchant Near',DR_TITLE='디지몬 RE:서바이버 v.'+DR_VERSION,DR_BADGE='BUILD v.'+DR_VERSION+' · '+DR_BUILD_LABEL;
 let evoQuiet=0; // >0 while a practice trial is being assembled: its setup evolutions are silent
 if(!window.DR_SPRITE_DATA){const n=document.getElementById('gameErrorNotice');if(n){n.hidden=false;n.textContent='sprite_data.js 파일을 불러오지 못했습니다. patch.js와 같은 폴더에 함께 올렸는지 확인한 뒤 새로고침해 주세요.'}throw new Error('sprite_data.js missing')}
 const $=s=>document.querySelector(s), clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), rnd=(a,b)=>a+Math.random()*(b-a), dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -7240,8 +7240,8 @@ function v10EffectHit(ef,e,...args){let old=v10Group;v10Group={roll:ef.v10CritRo
 const V10_hitBase=hitEnemy;
 hitEnemy=function(e,amount,source,...rest){if(!e||e.dead)return;let value=amount,critMult=1;
  if(source&&!v10NoCrit&&V090_REACTION_DAMAGE_DEPTH===0){
-  const prob=Math.max(0,(source.crit??.10)+v10CritBonus),roll=v10Group?(v10Group.roll??=Math.random()):Math.random();
-  const critical=2+(source?.memoryBuild?.stats?.critd||0)*.06;
+  const prob=Math.max(0,(source.crit??.10)+v10CritBonus+lnkCritP(source,e)),roll=v10Group?(v10Group.roll??=Math.random()):Math.random();
+  const critical=2+(source?.memoryBuild?.stats?.critd||0)*.06+lnkCritD(source,e);
   const mult=prob>1?(roll<Math.min(1,prob-1)?critical*critical:critical):(roll<prob?critical:1);
   value*=mult;critMult=mult>critical?4:mult>1?2:1;
   if(mult>1)effects.push({type:'reactionText',text:critMult===4?'초월 치명타!':'치명타!',x:e.x,y:e.y-32,t:.48,total:.48,color:critMult===4?'#ffcf72':'#fff5ad'});
@@ -16088,7 +16088,12 @@ const SHARED_FX_KEYS=['melee_claw','melee_slash','melee_bite','melee_stab','mele
  'status_frozen',...V105_PAIRS.map(x=>'reaction_'+x[2]),'reaction_collapse'];
 const SHARED_FX_ELEMENTS=['physical','fire','cold','nature','electric','wind','earth','light','dark'];
 const sharedFxImages={};
-for(const key of SHARED_FX_KEYS){const im=new Image();im.src='assets/effects/common/'+key+'_6f.png';sharedFxImages[key]=im}
+// v0.18.41b: 반응/빙결 시트(reaction_*, status_frozen)는 코드 이펙트가 대신 그려 실제로는 표시되지 않고,
+// '준비됨' 신호로만 쓰이므로 파일을 읽지 않고 가짜 이미지 객체로 대체한다. 근접 공격 시트(melee_*)만 실제 파일을 읽는다.
+for(const key of SHARED_FX_KEYS){
+ if(key.startsWith('melee_')){const im=new Image();im.src='assets/effects/common/'+key+'_6f.png';sharedFxImages[key]=im}
+ else sharedFxImages[key]={complete:true,naturalWidth:1,naturalHeight:1,stub:true}
+}
 for(const key of SHARED_FX_ELEMENTS){const im=new Image();im.src='assets/effects/common/particle_'+key+'.png';sharedFxImages['particle_'+key]=im}
 function sharedFxReady(key){const im=sharedFxImages[key];return im?.complete&&im.naturalWidth>0?im:null}
 function sharedFxSheet(key,frame,x,y,w,h,alpha=1,a=0,upright=false){
@@ -25821,6 +25826,11 @@ const SHMQ_draw=draw;draw=function(){SHMQ_draw();if(state==='playing'&&ultimateS
 if(window.DR_DEMO){
  const keep=new Set(window.DR_DEMO.starters||[]);
  for(let i=STARTER_IDS.length-1;i>=0;i--)if(!keep.has(STARTER_IDS[i]))STARTER_IDS.splice(i,1);
+ // v0.18.41c: 체험판 제외 디지몬(기본: 러스트티라노몬). 진화 트리·도감에서 빼고, 해당 에셋 폴더는 없어도 된다.
+ // index.html에서 window.DR_DEMO.exclude=[...]로 바꿀 수 있다.
+ const demoEx=new Set(window.DR_DEMO.exclude||['rusttyrannomon']);
+ for(const k of Object.keys(V5_EVO)){const a=V5_EVO[k];if(!Array.isArray(a))continue;const f=a.filter(x=>!demoEx.has(x[0]));if(f.length!==a.length){if(f.length)V5_EVO[k]=f;else delete V5_EVO[k]}}
+ {const allForms=v15bAllForms;v15bAllForms=function(){return allForms().filter(id=>!demoEx.has(id))}}
  try{const dn=document.getElementById('devNotice'),u=window.DR_DEMO.fullUrl,t='이 버전은 체험판입니다. 더 많은 디지몬들과 게임모드를 깃허브 링크를 통해 정식버전 게임으로 즐겨보세요.';const n=document.createElement(u?'a':'div');n.className='demoNotice';n.id='demoNotice';n.textContent=t;if(u){n.href=u;n.target='_blank';n.rel='noopener'}if(dn&&dn.parentNode)dn.parentNode.insertBefore(n,dn.nextSibling)}catch(e){}
  try{document.title+=' · 체험판';const bd=document.createElement('div');bd.id='demoBadge';bd.textContent='체험판 · TRIAL';bd.style.cssText='position:fixed;left:8px;bottom:6px;z-index:99999;font:700 11px/1 Galmuri11,monospace;color:#ffe9a8;background:rgba(10,16,28,.72);border:1px solid #ffe9a8;padding:3px 6px;pointer-events:none';document.body.appendChild(bd)}catch(e){}
 }
@@ -26390,9 +26400,10 @@ function synTipBuild(kind,payload){
  const tip=window.__synUi.tip;tip.replaceChildren();
  const h=document.createElement('h4');let foot=false;
  if(kind==='hud'){
-  const t=payload,d=SYN_TAGS[t],s=synState()[t];h.textContent=`${t} · ${d.n}`;tip.appendChild(h);
+  const t=payload,d=SYN_TAGS[t],s=synState()[t];h.textContent=d.n===t?t:`${t} · ${d.n}`;tip.appendChild(h);
   const p=document.createElement('div');p.textContent=`분류 ${d.c} · 발동 기준 ${d.t.join('/')}P`;tip.appendChild(p);
-  const q=document.createElement('div');q.className='tr';q.style.borderLeftColor=SYN_CAT_COLOR[d.c];q.textContent=d.e;tip.appendChild(q);
+  const pl=document.createElement('div');pl.className='ft';pl.textContent='패시브';tip.appendChild(pl);const q=document.createElement('div');q.className='tr';q.style.borderLeftColor=SYN_CAT_COLOR[d.c];q.textContent=d.e;tip.appendChild(q);
+  if(typeof LNK_FX!=='undefined'&&LNK_FX[t]){const al=document.createElement('div');al.className='ft';al.textContent='액티브 · 교대 링크';tip.appendChild(al);const aq=document.createElement('div');aq.className='tr';aq.style.borderLeftColor='#ffe9a8';const ab=document.createElement('b');ab.textContent=LNK_FX[t].nm;aq.appendChild(ab);const as=document.createElement('span');as.className='s';as.textContent=LNK_FX[t].ds;aq.appendChild(as);tip.appendChild(aq)}
   if(s){const who=document.createElement('div');who.className='ft';who.textContent=`현재 ${s.pts}P · 기여 ${s.who.map(i=>synState().__members[i]?.name).filter(Boolean).join(', ')}`;tip.appendChild(who)}
   if(!SYN_IMPL.has(t)){const f=document.createElement('div');f.className='ft';f.textContent='※ 효과 미적용 태그가 포함되어 있습니다 (현재는 집계·표시만)';tip.appendChild(f)}
   return}
@@ -26406,7 +26417,7 @@ function synTipBuild(kind,payload){
  let show=tags;
  if(mode==='evo'&&member){const np=synPts([...synPathOf(member),form]);show=[...new Set([...tags,...Object.keys(np)])].filter(t=>SYN_TAGS[t])}
  for(const t of show){const d=SYN_TAGS[t],row=synRowEl('',t);
-  const b=document.createElement('b');b.textContent=`${t} · ${d.n}`;row.appendChild(b);
+  const b=document.createElement('b');b.textContent=d.n===t?t:`${t} · ${d.n}`;row.appendChild(b);
   const s=document.createElement('span');s.className='s';
   if(mode==='start'){s.textContent=`${d.c} · 발동 ${d.t.join('/')}P · ${synShort(t)}`}
   else{const a=after[t]||{pts:0,tier:0,members:0},b0=before[t]||{pts:0,tier:0,members:0};
@@ -27007,9 +27018,13 @@ function v38Wipe(){ // 보스 직전: 잡몹은 보상 없이 사라지고 정�
  let n=0;for(const e of enemies){if(e.dead||e.v173Object||e.v06BossId||e.kind==='object')continue;e.dead=true;if(n++<40)effects.push({type:'burst',x:e.x,y:e.y,r:36,t:.35,color:'#bfe9ff'})}
  enemies=enemies.filter(e=>!e.dead);projectiles=projectiles.filter(p=>!p.enemy)
 }
+const V38_GATE_MERCHANT_DIST=110; // 임시 수치
 function v38GateMerchant(){
  const c=activeChar();
- if(!v109Merchant){const a=Math.random()*Math.PI*2;v109Merchant={x:clamp(c.x+Math.cos(a)*280,100,WORLD.w-100),y:clamp(c.y+Math.sin(a)*280,100,WORLD.h-100),t:0,v38Gate:true}}
+ { // v0.18.42b: 보스 직전 상인은 출전 디지몬 바로 앞(커서 방향, 110px — 상호작용 범위 160 안쪽)에 등장. 이미 필드에 있던 상인도 그 자리로 불러온다
+  let a=Math.random()*Math.PI*2;try{const d=dirToMouse(c);if(d&&isFinite(d.a))a=d.a}catch(e){}
+  const mx=clamp(c.x+Math.cos(a)*V38_GATE_MERCHANT_DIST,100,WORLD.w-100),my=clamp(c.y+Math.sin(a)*V38_GATE_MERCHANT_DIST,100,WORLD.h-100);
+  if(!v109Merchant)v109Merchant={x:mx,y:my,t:0,v38Gate:true};else{v109Merchant.x=mx;v109Merchant.y=my;v109Merchant.v38Gate=true}}
  v38Gate.st='shop';showMsg('보스 접근 · 잡몹이 사라지고 상인이 나타났습니다',2600)
 }
 const V38_update=update;
@@ -27098,6 +27113,291 @@ drawHud=function(){
 // v0.18.41a: 디지털 속성 검수 반영 (원본 대비 변경분만 기록). 시너지 태그 수정은 SYN_FORMS_RAW에 직접 반영.
 const V41A_DIGITAL={"dracomon":"data","dorumon":"data","hagurumon":"virus","ryudamon":"vaccine","commandramon":"virus","shoutmon":"data","gumdramon":"vaccine","garurumon":"vaccine","pegasusmon":"free","veedramon":"vaccine","snimon":"vaccine","dorugamon":"data","golemon":"virus","guardromon":"virus","ginryumon":"vaccine","shieldramon":"virus","highcommandramon":"virus","shoutmonx4":"data","arresterdramon":"vaccine","wargarurumon":"vaccine","blossomon":"data","aeroveedramon":"vaccine","jewelbeemon":"vaccine","shawujinmon":"virus","scorpiomon":"data","mistymon":"virus","dorugreymon":"data","mastertyrannomon":"vaccine","gogmamon":"vaccine","digitamamon":"data","kimeramon":"data","mametyramon":"data","hisaryumon":"vaccine","tankdramon":"virus","cargodramon":"virus","omegashoutmon":"data","shoutmonx4k":"data","arresterdramonsm":"free","vikemon":"free","grankuwagamon":"free","ulforceveedramon":"vaccine","grandiskuwagamon":"virus","goldramon":"vaccine","shinegreymonruin":"vaccine","dorugoramon":"data","saberleomon":"data","dinomon":"vaccine","banchogolemon":"virus","devitamamon":"data","ouryumon":"vaccine","gaiomon":"virus","darkdramon":"virus","brigadramon":"virus","shoutmondx":"data","shoutmonx7":"data","arresterdramonbs":"vaccine"};
 for(const [id,dg] of Object.entries(V41A_DIGITAL)){if(charDefs[id])charDefs[id].digital=dg}
+
+// ===== v0.18.42 · 교대 링크 (패시브 시너지와 별개인 '액티브' 효과) =====
+// 수동 교대(Space/C/태그 버튼)가 성공하면, 나가는 디지몬과 들어오는 디지몬의 공통 시너지 태그로 효과가 자동 발동한다.
+//  · 공통 태그가 여러 개면 소속 > 특수 > 시리즈 > 형태 순(같은 분류는 표 순서) 1개만 발동, 추가 공통 태그 1개당 +10%(피해·범위·지속·수치형 버프).
+//  · 쌍(A↔B) 단위 내부 쿨다운 8초. 링크 피해는 '파생 피해'(증강·링크를 다시 일으키지 않고 프레임 예산을 공유).
+//  · 전사형·로얄나이츠는 E를 정상 경로로 시전해(E 기반 증강·시너지 발동) 쿨다운·차지는 소비하지 않는다.
+// ※ 모든 수치는 임시(미승인) 값이다. 한 곳(LNK_FX)에서 조정한다.
+const LNK={clk:0,cds:new Map(),ents:[],seq:0,forcing:false,lastFire:null};
+const LNK_T={cd:8,per:.10,nextE:20,pullMax:1600,maxHits:40};
+const LNK_SO=['사대룡','칠대마왕','삼대천사','로얄나이츠','어둠의 사천왕','반쵸']; // 소속 분류 내 우선순위(임시)
+const LNK_CAT=['소속','특수','시리즈','형태'];
+for(const [k,v] of Object.entries(SYN_TAGS))if(v.c==='시리즈')v.n=k; // 시리즈 태그는 효과 이름 없이 태그명만 표시
+// ---- 버프 슬롯: 대상 개체에 귀속, 같은 링크(태그)는 중첩 없이 갱신, 계산 시점에 합산 ----
+function lnkBuff(c,key,dur,m){(c.lnkB||(c.lnkB={}))[key]={t:dur,m}}
+function lnkMul(c,k){let v=1;if(c&&c.lnkB)for(const b of Object.values(c.lnkB))if(b.t>0&&b.m[k]!=null)v*=b.m[k];return v}
+function lnkSum(c,k){let v=0;if(c&&c.lnkB)for(const b of Object.values(c.lnkB))if(b.t>0&&b.m[k]!=null)v+=b.m[k];return v}
+function lnkHas(c,k){if(c&&c.lnkB)for(const b of Object.values(c.lnkB))if(b.t>0&&b.m[k])return true;return false}
+function lnkCritP(s,e){return s&&s.lnkB&&e&&dist(s,e)<=230?lnkSum(s,'crit'):0}
+function lnkCritD(s,e){return s&&s.lnkB&&e&&dist(s,e)<=230?lnkSum(s,'critD'):0}
+// ---- 효과 보조 ----
+const lnkId=c=>c.lnkId||(c.lnkId=++LNK.seq);
+function lnkTags(c){return Object.keys(synPts(synPathOf(c))).filter(t=>SYN_TAGS[t]&&LNK_FX[t])}
+function lnkPick(a,b){
+ const tb=new Set(lnkTags(b)),com=lnkTags(a).filter(t=>tb.has(t));if(!com.length)return null;
+ const keys=Object.keys(SYN_TAGS),rank=t=>{const d=SYN_TAGS[t];return LNK_CAT.indexOf(d.c)*1000+(d.c==='소속'?LNK_SO.indexOf(t):keys.indexOf(t))};
+ com.sort((x,y)=>rank(x)-rank(y));return{tag:com[0],n:com.length}}
+function lnkPairKey(a,b){const x=lnkId(a),y=lnkId(b);return x<y?x+'_'+y:y+'_'+x}
+function lnkReady(a,b){return LNK.clk>=(LNK.cds.get(lnkPairKey(a,b))||0)}
+function lnkLeft(a,b){return Math.max(0,(LNK.cds.get(lnkPairKey(a,b))||0)-LNK.clk)}
+function lnkFx(o){o.total=o.t;LNK.ents.push(o);return o}
+function lnkDerived(c,fn){return augDerived(c,'link',fn)}
+function lnkRaw(c,coef){return calc(c,{atk:coef})}
+function lnkHitOne(c,e,raw,el='physical'){if(!e||e.dead)return 0;const before=e.hp;lnkDerived(c,()=>{if(augBudget(1))v092Hit(e,c,raw,el,0)});return Math.max(0,before-Math.max(0,e.hp))}
+function lnkNear(x,y,r,cap=LNK_T.maxHits,elite=true){let l=v10TargetsCircle(x,y,r);if(!elite)l=l.filter(e=>e.kind!=='boss'&&e.kind!=='elite');if(l.length>cap)l=l.sort((a,b)=>((a.x-x)**2+(a.y-y)**2)-((b.x-x)**2+(b.y-y)**2)).slice(0,cap);return l}
+function lnkCircle(c,x,y,r,raw,el){let n=0;for(const e of lnkNear(x,y,r)){lnkHitOne(c,e,raw,el);n++}return n}
+function lnkCone(c,a,len,arc,raw){let n=0;for(const e of v10ConeTargets(c,a,len,arc).slice(0,LNK_T.maxHits)){lnkHitOne(c,e,raw);n++}return n}
+function lnkHeal(c,amt){if(c&&!c.dead)c.hp=Math.min(c.maxHp,c.hp+amt)}
+function lnkShield(c,ratio,dur){c.shieldMax=Math.max(c.shieldMax||0,c.maxHp*ratio);c.shield=Math.max(c.shield||0,c.maxHp*ratio);c.shieldT=Math.max(c.shieldT||0,dur);effects.push({type:'iceShield',owner:c,x:c.x,y:c.y,r:48,t:dur,total:dur,color:'#ffe9a8'})}
+// 강제 E: 쿨다운 0으로 정상 경로 시전(E 사용 신호·증강·시너지 발동) 후 쿨다운·차지 복원
+function lnkForceE(c){
+ if(!c||c.dead||ultimateState||augModeActive(c))return false;
+ const saved=c.skillCd,ch=c.eCharges;LNK.forcing=true;c.skillCd=0;if(typeof ch==='number'&&ch<1)c.eCharges=1;
+ try{skillE(c);if(c.v092Charge)v092FireCharge(c);if(c.g27Charge)g27FireCharge(c);if(c.g27Guard)g27GuardDash(c)}
+ finally{LNK.forcing=false;c.skillCd=saved;if(typeof ch==='number')c.eCharges=ch}
+ return true}
+const lnkEl=(a,b)=>{const ok=new Set(['fire','cold','nature','electric','wind','earth','light','dark']),o=[];for(const c of [a,b]){const f=c.form;for(const x of (V109_IDENTITIES[f]||V014_NATIVE[f]||[]))if(ok.has(x)&&!o.includes(x))o.push(x)}return o};
+const LNK_COL={fire:'#ff8a45',cold:'#7fd6ff',nature:'#7fe070',electric:'#ffe56b',wind:'#b8f0d0',earth:'#c9a06a',light:'#fff3a0',dark:'#b070ff'};
+// ---- 태그별 액티브 효과(임시 수치). X={c:들어온, o:나간, s:강화배율, a:커서 방향(라디안), d:방향벡터} ----
+const LNK_FX={
+ '공룡형':{nm:'거대화',ds:'교대 후 5초간 스킬 범위 +100%.',run:X=>{lnkBuff(X.c,'공룡형',5,{srange:1.0*X.s});lnkFx({k:'ring',x:X.c.x,y:X.c.y,r:120,t:.4,color:'#ffb45a'})}},
+ '용형':{nm:'화염 브레스',ds:'커서 방향으로 넓은 부채꼴 화염 브레스(공격력 ×1.5, 속성 스택 없음).',run:X=>{lnkCone(X.c,X.a,470,1.5,lnkRaw(X.c,1.5*X.s));lnkFx({k:'cone',x:X.c.x,y:X.c.y,a:X.a,len:470,arc:1.5,t:.5,color:'#ff7a3a'})}},
+ '짐승형':{nm:'사냥 본능',ds:'교대 후 5초간 이동속도·공격속도 +40%.',run:X=>{lnkBuff(X.c,'짐승형',5,{move:1+.4*X.s,aspd:1+.4*X.s});lnkFx({k:'ring',x:X.c.x,y:X.c.y,r:90,t:.35,color:'#ffcf6a'})}},
+ '조류형':{nm:'바람 가르기',ds:'교대 후 4초간 이동속도 +50%, 적의 접촉 공격을 받지 않음.',run:X=>{lnkBuff(X.c,'조류형',4,{move:1+.5*X.s,contactImm:1});lnkFx({k:'ring',x:X.c.x,y:X.c.y,r:100,t:.35,color:'#b8f0d0'})}},
+ '곤충형':{nm:'군체 소환',ds:'곤충 군단 5마리를 소환해 가까운 적을 추적·공격(마리당 공격력 ×0.35, 4초).',run:X=>{for(let i=0;i<5;i++){const a=i*Math.PI*2/5;lnkFx({k:'bug',c:X.c,x:X.c.x+Math.cos(a)*26,y:X.c.y+Math.sin(a)*26,t:4,coef:.35*X.s,cd:0,hit:new Map()})}}},
+ '식물형':{nm:'추적 장판',ds:'무작위 적 1명을 쫓는 장판을 4초간 생성, 입힌 피해의 8% 회복(링크당 최대 체력 15%).',run:X=>{const l=lnkNear(X.c.x,X.c.y,600,60);if(!l.length)return;const tg=l[Math.floor(Math.random()*l.length)];lnkFx({k:'vine',c:X.c,tg,x:tg.x,y:tg.y,r:95*X.s,t:4,tick:0,coef:.35*X.s,heal:0})}},
+ '수생형':{nm:'소용돌이',ds:'교대 위치에 소용돌이를 만들어 주변 일반 적을 2초간 끌어모은 뒤 물의 폭발(공격력 ×1.5).',run:X=>lnkFx({k:'whirl',c:X.c,x:X.c.x,y:X.c.y,r:340,boom:210*X.s,t:2,coef:1.5*X.s,done:false})},
+ '파충류형':{nm:'대형 물기',ds:'커서 방향 넓은 범위에 물기(공격력 ×1.3), 이후 3초간 공격력 +25%.',run:X=>{lnkCone(X.c,X.a,300,1.7,lnkRaw(X.c,1.3*X.s));lnkBuff(X.c,'파충류형',3,{atk:1+.25*X.s});lnkFx({k:'cone',x:X.c.x,y:X.c.y,a:X.a,len:300,arc:1.7,t:.35,color:'#e9eef7'})}},
+ '천사형':{nm:'신성 결계',ds:'교대 위치에 5초간 결계. 안의 출전 디지몬은 초당 최대 체력 2% 회복, 받는 피해 -40%.',run:X=>lnkFx({k:'angel',x:X.c.x,y:X.c.y,r:210*X.s,t:5})},
+ '악마형':{nm:'어둠의 낙인',ds:'교대 위치 주변 적에게 어둠 스택 2개 부여(자원 소모 없음).',run:X=>{lnkDerived(X.c,()=>{for(const e of lnkNear(X.c.x,X.c.y,260*X.s,60))applyStatus(e,'dark',2,X.c)});lnkFx({k:'ring',x:X.c.x,y:X.c.y,r:260*X.s,t:.5,color:'#b070ff'})}},
+ '언데드형':{nm:'죽음의 거부',ds:'교대 후 5초간 받는 피해 -50%.',run:X=>{lnkBuff(X.c,'언데드형',5,{taken:1-Math.min(.9,.5*X.s)});lnkFx({k:'ring',x:X.c.x,y:X.c.y,r:80,t:.4,color:'#9a8cc8'})}},
+ '원소형':{nm:'원소 공명',ds:'양쪽 디지몬의 공격 속성 중 1종을 골라 교대 위치 넓은 범위 적에게 스택 1개.',run:X=>{const l=lnkEl(X.c,X.o);if(!l.length)return;const el=l[Math.floor(Math.random()*l.length)];lnkDerived(X.c,()=>{for(const e of lnkNear(X.c.x,X.c.y,320*X.s,60))applyStatus(e,el,1,X.c)});lnkFx({k:'ring',x:X.c.x,y:X.c.y,r:320*X.s,t:.5,color:LNK_COL[el]||'#fff'})}},
+ '이형형':{nm:'분신',ds:'나가는 디지몬의 분신이 교대 위치에서 5초간 자동 공격(피해 효율 50%). ※ 간이 연출',run:X=>lnkFx({k:'clone',o:X.o,c:X.c,x:X.c.x,y:X.c.y,t:5,coef:.5*X.s,cd:.2})},
+ '기계형':{nm:'과부하',ds:'5초간 공격력 +50%, E 쿨다운 -50%(곱연산), 이동속도 -30%.',run:X=>{lnkBuff(X.c,'기계형',5,{atk:1+.5*X.s,cdMul:.5,move:.7});lnkFx({k:'ring',x:X.c.x,y:X.c.y,r:90,t:.4,color:'#ff6a6a'})}},
+ '기사형':{nm:'결투 태세',ds:'교대 후 5초간 엘리트·보스에게 주는 피해 +50%.',run:X=>{lnkBuff(X.c,'기사형',5,{bossDmg:1+.5*X.s});lnkFx({k:'ring',x:X.c.x,y:X.c.y,r:90,t:.4,color:'#ffd27a'})}},
+ '전사형':{nm:'전투 개시',ds:'들어온 디지몬이 커서 방향으로 자신의 E를 1회 즉시 시전(쿨다운·차지 소비 없음).',run:X=>{lnkForceE(X.c)}},
+ '마법사형':{nm:'마력 순환',ds:'들어온 디지몬의 남은 E 쿨다운 50% 회복, 다음 정상 E의 범위 +50%.',run:X=>{X.c.skillCd*=Math.max(0,1-.5*X.s);X.c.lnkNextE={...(X.c.lnkNextE||{}),range:.5*X.s,until:LNK.clk+LNK_T.nextE};lnkFx({k:'ring',x:X.c.x,y:X.c.y,r:90,t:.4,color:'#b0a0ff'})}},
+ '사수형':{nm:'지원 포격',ds:'교대 위치에서 5초간 커서 방향으로 포격(총 피해 일반 E 1회 수준).',run:X=>lnkFx({k:'arty',c:X.c,x:X.c.x,y:X.c.y,a:X.a,t:5,tick:.2,coef:.33*X.s,shots:[]})},
+ '어드벤처':{nm:'선택받은 아이들',ds:'교대 후 5초간 받는 피해 -40%, 파티 전원 초당 최대 체력 2% 회복.',run:X=>{lnkBuff(X.c,'어드벤처',5,{taken:1-Math.min(.9,.4*X.s)});for(const p of party)if(!p.dead)lnkBuff(p,'어드벤처R',5,{regen:.02*X.s});lnkFx({k:'ring',x:X.c.x,y:X.c.y,r:110,t:.45,color:'#7de29a'})}},
+ '파워디지몬':{nm:'힘의 계승',ds:'교대 후 6초간 나가는 디지몬 공격력의 30%를 들어온 디지몬 공격력에 추가.',run:X=>{lnkBuff(X.c,'파워디지몬',6,{atkFlat:X.o.atk*.3*X.s});lnkFx({k:'ring',x:X.c.x,y:X.c.y,r:90,t:.4,color:'#7de29a'})}},
+ '테이머즈':{nm:'카드 슬래시',ds:'무작위 1종: 5초간 공격력 +50% / E 쿨다운 -50% / 받는 피해 -50%.',run:X=>{const r=Math.floor(Math.random()*3);lnkBuff(X.c,'테이머즈',5,r===0?{atk:1+.5*X.s}:r===1?{cdMul:.5}:{taken:1-Math.min(.9,.5*X.s)});lnkFx({k:'ring',x:X.c.x,y:X.c.y,r:95,t:.4,color:['#ff8a45','#7fd6ff','#7de29a'][r]});showMsg('CARD · '+['ATK','COOLDOWN','GUARD'][r],700)}},
+ '세이버즈':{nm:'디지소울 차지',ds:'교대 후 5초간 공격력 +40%, 평타·스킬 범위 +40%.',run:X=>{lnkBuff(X.c,'세이버즈',5,{atk:1+.4*X.s,srange:.4*X.s,arange:.4*X.s});lnkFx({k:'ring',x:X.c.x,y:X.c.y,r:100,t:.4,color:'#7de29a'})}},
+ '어둠의 사천왕':{nm:'스파이럴 마운틴',ds:'필드의 일반 적(엘리트·보스 제외)을 교대 위치로 끌어모은 뒤 2초 무력화.',run:X=>{for(const e of enemies){if(e.dead||e.kind==='boss'||e.kind==='elite'||dist(e,X.c)>LNK_T.pullMax)continue;e.lnkPull={x:X.c.x,y:X.c.y,t:.4,stun:2*X.s}}lnkFx({k:'ring',x:X.c.x,y:X.c.y,r:300,t:.6,color:'#8a4fd0'})}},
+ '로얄나이츠':{nm:'기사단 원호',ds:'나가는·들어온 디지몬이 각자의 E를 커서 방향으로 동시에 1회 시전(쿨다운·차지 소비 없음).',run:X=>{const prev=SYN.royalBusy;SYN.royalBusy=true;try{lnkForceE(X.c)}finally{SYN.royalBusy=prev}if(X.o&&!X.o.dead)sxRoyalCast(X.o,X.c)}},
+ '칠대마왕':{nm:'죄악의 폭발',ds:'교대 위치에 거대한 어둠 폭발(두 디지몬 공격력 합 ×1.25).',run:X=>{lnkCircle(X.c,X.c.x,X.c.y,330*X.s,(lnkRaw(X.c,1)+lnkRaw(X.o,1))*1.25*X.s);lnkFx({k:'ring',x:X.c.x,y:X.c.y,r:330*X.s,t:.6,color:'#a040ff',fill:1})}},
+ '삼대천사':{nm:'천상의 은총',ds:'등장한 디지몬 2초 무적, 최대 체력 30% 보호막(8초).',run:X=>{lnkBuff(X.c,'삼대천사',2,{inv:1});lnkShield(X.c,.3*X.s,8);lnkFx({k:'ring',x:X.c.x,y:X.c.y,r:110,t:.5,color:'#fff3a0'})}},
+ '반쵸':{nm:'정면승부',ds:'교대 후 6초간 근접 공격 치명타 확률 +50%p, 치명타 피해 +50%p.',run:X=>{lnkBuff(X.c,'반쵸',6,{crit:.5*X.s,critD:.5*X.s});lnkFx({k:'ring',x:X.c.x,y:X.c.y,r:90,t:.4,color:'#ffb45a'})}},
+ '사대룡':{nm:'용왕의 재앙',ds:'교대 위치에서 동서남북 4방향 용의 브레스가 교차(각 공격력 ×0.8).',run:X=>{const raw=lnkRaw(X.c,.8*X.s);for(let i=0;i<4;i++){const a=i*Math.PI/2;for(const e of lnkNear(X.c.x+Math.cos(a)*280,X.c.y+Math.sin(a)*280,300))if(pointSegDist(e.x,e.y,X.c.x,X.c.y,X.c.x+Math.cos(a)*560,X.c.y+Math.sin(a)*560)<70+v101EnemyHitRadius(e))lnkHitOne(X.c,e,raw);lnkFx({k:'beam',x:X.c.x,y:X.c.y,a,len:560,w:110,t:.6,color:'#ff5a3a'})}}},
+ '주인공':{nm:'주인공 보정',ds:'들어온 디지몬의 남은 E 쿨다운 50% 회복, 대시 게이지 완전 회복.',run:X=>{X.c.skillCd*=Math.max(0,1-.5*X.s);X.c.dash=Math.max(X.c.dash,X.c.dashMax||2);lnkFx({k:'ring',x:X.c.x,y:X.c.y,r:90,t:.4,color:'#ffe9a8'})}},
+ '빌런':{nm:'공포의 지배',ds:'주변 일반 적(엘리트·보스 제외)에게 3초간 공포, 출전 디지몬에게서 도망침. ※ 간이 구현',run:X=>{for(const e of lnkNear(X.c.x,X.c.y,380*X.s,80,false))e.lnkFear=3*X.s;lnkFx({k:'ring',x:X.c.x,y:X.c.y,r:380*X.s,t:.5,color:'#7a4fb0'})}},
+ 'X항체':{nm:'생존 진화',ds:'교대 순간 주변 적 수에 비례해 5초간 공격력·공격속도 증가(일반 1마리당 +3%, 최대 10마리 / 보스 1체당 +30%).',run:X=>{let n=0,b=0;for(const e of v10TargetsCircle(X.c.x,X.c.y,520)){if(e.kind==='boss')b++;else n++}const v=(Math.min(10,n)*.03+b*.3)*X.s;if(v>0)lnkBuff(X.c,'X항체',5,{atk:1+v,aspd:1+v});lnkFx({k:'ring',x:X.c.x,y:X.c.y,r:110,t:.45,color:'#ff7ab0'})}},
+ '라이벌':{nm:'선의의 경쟁',ds:'들어온 디지몬의 다음 정상 E 1회 피해 +50%.',run:X=>{X.c.lnkNextE={...(X.c.lnkNextE||{}),dmg:.5*X.s,until:LNK.clk+LNK_T.nextE};lnkFx({k:'ring',x:X.c.x,y:X.c.y,r:90,t:.4,color:'#ff9a5a'})}}
+};
+for(const t of Object.keys(SYN_TAGS))if(!LNK_FX[t])console.warn('[LNK] 효과 없는 태그:',t);
+// ---- 발동 ----
+function lnkFire(out,inc){
+ if(!out||!inc||out===inc||inc.dead||state!=='playing'||ultimateState)return false;
+ const pk=lnkPick(out,inc);if(!pk||!lnkReady(out,inc))return false;
+ LNK.cds.set(lnkPairKey(out,inc),LNK.clk+LNK_T.cd);
+ const d=dirToMouse(inc),X={c:inc,o:out,s:1+LNK_T.per*(pk.n-1),a:d.a,d};
+ LNK.lastFire={tag:pk.tag,at:LNK.clk};
+ showMsg('LINK · '+LNK_FX[pk.tag].nm,800);
+ try{LNK_FX[pk.tag].run(X)}catch(err){console.error('[LNK]',pk.tag,err)}
+ return true}
+const LNK_swap=swap;
+swap=function(...a){const before=activeChar(),r=LNK_swap(...a),now=activeChar();if(before&&now&&before!==now&&!before.dead)lnkFire(before,now);return r};
+// ---- 틱 ----
+function lnkSyncRange(c){
+ const s=lnkSum(c,'srange'),a=lnkSum(c,'arange');
+ if((c.lnkAS||0)!==s){c.skillRangeBonus+=s-(c.lnkAS||0);c.lnkAS=s}
+ if((c.lnkAA||0)!==a){c.attackRangeBonus+=a-(c.lnkAA||0);c.lnkAA=a}}
+function lnkTick(dt){
+ LNK.clk+=dt;
+ for(const c of party){
+  if(c.lnkB){for(const k of Object.keys(c.lnkB)){const b=c.lnkB[k];b.t-=dt;if(b.t<=0)delete c.lnkB[k]}
+   const rg=lnkSum(c,'regen');if(rg>0&&!c.dead)lnkHeal(c,c.maxHp*rg*dt)}
+  if(c.lnkB||c.lnkAS||c.lnkAA)lnkSyncRange(c)}
+ for(const e of enemies){
+  if(e.dead)continue;
+  if(e.lnkPull){const p=e.lnkPull,dx=p.x-e.x,dy=p.y-e.y,d=Math.hypot(dx,dy)||1,st=(d-110)*Math.min(1,dt/Math.max(p.t,.001));if(st>0){e.x+=dx/d*st;e.y+=dy/d*st}p.t-=dt;if(p.t<=0||d<=130){if(d>130){e.x+=dx/d*(d-120);e.y+=dy/d*(d-120)}e.stun=Math.max(e.stun||0,p.stun);e.lnkPull=null}}
+  if(e.lnkFear>0){e.lnkFear-=dt;const c=activeChar();if(c){const dx=e.x-c.x,dy=e.y-c.y,d=Math.hypot(dx,dy)||1,sp=(e.spd||90)*2*dt;e.x=clamp(e.x+dx/d*sp,20,WORLD.w-20);e.y=clamp(e.y+dy/d*sp,20,WORLD.h-20);e.attackCd=Math.max(e.attackCd||0,.4)}}}
+ const cur=activeChar();
+ for(let i=LNK.ents.length-1;i>=0;i--){
+  const f=LNK.ents[i];f.t-=dt;let done=f.t<=0;
+  try{
+   if(f.k==='bug'){
+    if(!f.c||f.c.dead){done=true}else{
+     let tg=null,bd=1e9;for(const e of v10TargetsCircle(f.x,f.y,520)){const d=(e.x-f.x)**2+(e.y-f.y)**2;if(d<bd){bd=d;tg=e}}
+     const sx=tg?tg.x:f.c.x,sy=tg?tg.y:f.c.y,dx=sx-f.x,dy=sy-f.y,d=Math.hypot(dx,dy)||1;f.x+=dx/d*Math.min(d,380*dt);f.y+=dy/d*Math.min(d,380*dt);
+     f.cd-=dt;if(tg&&d<=v101EnemyHitRadius(tg)+6&&(f.hit.get(tg)||0)<=LNK.clk){f.hit.set(tg,LNK.clk+.5);lnkHitOne(f.c,tg,lnkRaw(f.c,f.coef))}}
+   }else if(f.k==='vine'){
+    if(!f.c||f.c.dead){done=true}else{
+     if(f.tg&&!f.tg.dead){f.x+=(f.tg.x-f.x)*Math.min(1,dt*5);f.y+=(f.tg.y-f.y)*Math.min(1,dt*5)}
+     f.tick-=dt;if(f.tick<=0){f.tick=.5;const cap=f.c.maxHp*.15;for(const e of lnkNear(f.x,f.y,f.r,30)){const dealt=lnkHitOne(f.c,e,lnkRaw(f.c,f.coef));if(dealt>0&&f.heal<cap){const h=Math.min(cap-f.heal,dealt*.08);f.heal+=h;lnkHeal(f.c,h)}}}}
+   }else if(f.k==='whirl'){
+    if(f.t>0){for(const e of v10TargetsCircle(f.x,f.y,f.r)){if(e.dead||e.kind==='boss'||e.kind==='elite')continue;const dx=f.x-e.x,dy=f.y-e.y,d=Math.hypot(dx,dy)||1;if(d>40){const st=Math.min(d-30,dt*330);e.x+=dx/d*st;e.y+=dy/d*st}}}
+    else if(!f.done){f.done=true;if(f.c&&!f.c.dead)lnkCircle(f.c,f.x,f.y,f.boom,lnkRaw(f.c,f.coef));lnkFx({k:'ring',x:f.x,y:f.y,r:f.boom,t:.4,color:'#5ab8ff',fill:1})}
+   }else if(f.k==='angel'){
+    if(cur&&!cur.dead&&Math.hypot(cur.x-f.x,cur.y-f.y)<=f.r)lnkBuff(cur,'천사형',.3,{taken:.6,regen:.02})
+   }else if(f.k==='clone'){
+    f.cd-=dt;if(f.cd<=0&&f.o&&!f.o.dead){let tg=null,bd=260*260;for(const e of v10TargetsCircle(f.x,f.y,260)){const d=(e.x-f.x)**2+(e.y-f.y)**2;if(d<bd){bd=d;tg=e}}if(tg){f.cd=.6;f.hitAt=tg;f.hitT=.12;lnkHitOne(f.o,tg,lnkRaw(f.o,f.coef))}}
+    if(f.hitT>0)f.hitT-=dt;
+   }else if(f.k==='arty'){
+    f.tick-=dt;if(f.tick<=0&&f.t>0&&f.c){f.tick=.5;const len=240+Math.random()*280,sp=(Math.random()-.5)*.5,a=f.a+sp;f.shots.push({x:f.x+Math.cos(a)*len,y:f.y+Math.sin(a)*len,t:.45})}
+    for(let j=f.shots.length-1;j>=0;j--){const s=f.shots[j];s.t-=dt;if(s.t<=0){f.shots.splice(j,1);if(f.c&&!f.c.dead)lnkCircle(f.c,s.x,s.y,100,lnkRaw(f.c,f.coef));lnkFx({k:'ring',x:s.x,y:s.y,r:100,t:.3,color:'#ffb45a',fill:1})}}
+    if(done&&f.shots.length){done=false}
+   }
+  }catch(err){console.error('[LNK]',f.k,err);done=true}
+  if(done)LNK.ents.splice(i,1)}}
+const LNK_upd=update;
+update=function(dt){const r=LNK_upd(dt);if(state==='playing'&&!paused&&!ultimateState)lnkTick(dt);return r};
+const LNK_init=initGame;
+initGame=function(...a){const r=LNK_init(...a);LNK.clk=0;LNK.cds.clear();LNK.ents.length=0;LNK.lastFire=null;return r};
+// ---- 스탯·피해 훅 ----
+const LNK_move=moveSpeed;moveSpeed=function(c){let v=LNK_move(c);if(c&&c.lnkB)v*=lnkMul(c,'move');return v};
+const LNK_rate=atkRate;atkRate=function(c){let v=LNK_rate(c);if(c&&c.lnkB)v*=lnkMul(c,'aspd');return v};
+const LNK_calc=calc;calc=function(c,coef){let v=LNK_calc(c,coef);if(c&&c.lnkB){v*=lnkMul(c,'atk');const f=lnkSum(c,'atkFlat');if(f)v+=f*(coef.atk||0)}return v};
+const LNK_cdr=cdrEff;cdrEff=function(c){let v=LNK_cdr(c);if(c&&c.lnkB){const m=lnkMul(c,'cdMul');if(m<1)v=1-(1-v)*m}return v};
+const LNK_playerHit=playerHit;
+playerHit=function(c,raw,src){
+ if(c&&c.lnkB){if(lnkHas(c,'inv'))return;if(src&&src.kind&&!src.owner&&lnkHas(c,'contactImm'))return;raw*=lnkMul(c,'taken')}
+ return LNK_playerHit(c,raw,src)};
+const LNK_hit=hitEnemy;
+hitEnemy=function(e,amount,source,...rest){
+ if(source&&source.lnkB&&e){
+  if(e.kind==='boss'||e.kind==='elite')amount*=lnkMul(source,'bossDmg')}
+ const m=source&&source.lnkEMark;
+ if(m&&e&&LNK.clk<m.until&&augCastId(source)===m.id&&augOrigin(source,e)==='E')amount*=1+m.dmg;
+ return LNK_hit(e,amount,source,...rest)};
+// 다음 정상 E(마법사형: 범위 / 라이벌: 피해)
+const LNK_skillE=skillE;
+skillE=function(c,...a){
+ if(!c||LNK.forcing||!c.lnkNextE||c.dead||c.skillCd>0||ultimateState)return LNK_skillE(c,...a);
+ const n=c.lnkNextE;if(LNK.clk>n.until){c.lnkNextE=null;return LNK_skillE(c,...a)}
+ const mark=AUG.emitted,tmp=n.range||0;c.skillRangeBonus+=tmp;let r;
+ try{r=LNK_skillE(c,...a)}finally{c.skillRangeBonus-=tmp}
+ if(AUG.emitted!==mark||c.skillCd>0){c.lnkNextE=null;if(n.dmg)c.lnkEMark={id:AUG.castSeq,dmg:n.dmg,until:LNK.clk+8}}
+ return r};
+// 다른 모듈이 범위 보너스를 다시 계산하는 동안 링크 가산분을 잠시 걷어 낸다
+const LNK_v091=v091Refresh;v091Refresh=function(c,...a){const s=c&&c.lnkAS||0,at=c&&c.lnkAA||0;if(c){c.skillRangeBonus-=s;c.attackRangeBonus-=at}try{return LNK_v091(c,...a)}finally{if(c){c.skillRangeBonus+=s;c.attackRangeBonus+=at}}};
+const LNK_v5=v5Refresh;v5Refresh=function(c,...a){const s=c&&c.lnkAS||0,at=c&&c.lnkAA||0;if(c){c.skillRangeBonus-=s;c.attackRangeBonus-=at}try{return LNK_v5(c,...a)}finally{if(c){c.skillRangeBonus+=s;c.attackRangeBonus+=at}}};
+// ---- 그리기 ----
+function lnkDrawEntsOld(){
+ for(const f of LNK.ents){
+  const p=Math.max(0,Math.min(1,f.t/(f.total||1)));ctx.save();
+  if(f.k==='ring'){ctx.globalAlpha=Math.min(.75,p*1.2);ctx.strokeStyle=f.color;ctx.fillStyle=f.color;ctx.lineWidth=4;ctx.beginPath();ctx.arc(f.x,f.y,f.r*(1.05-.55*p),0,Math.PI*2);if(f.fill){ctx.globalAlpha*=.35;ctx.fill();ctx.globalAlpha=Math.min(.75,p*1.2)}ctx.stroke()}
+  else if(f.k==='cone'){ctx.globalAlpha=.55*p;ctx.fillStyle=f.color;ctx.beginPath();ctx.moveTo(f.x,f.y);ctx.arc(f.x,f.y,f.len*(1.05-.3*p),f.a-f.arc/2,f.a+f.arc/2);ctx.closePath();ctx.fill()}
+  else if(f.k==='beam'){ctx.globalAlpha=.6*p;ctx.strokeStyle=f.color;ctx.lineWidth=f.w*(.4+.6*p);ctx.lineCap='round';ctx.beginPath();ctx.moveTo(f.x,f.y);ctx.lineTo(f.x+Math.cos(f.a)*f.len,f.y+Math.sin(f.a)*f.len);ctx.stroke()}
+  else if(f.k==='bug'){ctx.globalAlpha=.9;ctx.fillStyle='#4a7a2a';ctx.strokeStyle='#d6f59a';ctx.lineWidth=2;ctx.beginPath();ctx.arc(f.x,f.y,7,0,Math.PI*2);ctx.fill();ctx.stroke()}
+  else if(f.k==='vine'){ctx.globalAlpha=.28;ctx.fillStyle='#4cc04a';ctx.beginPath();ctx.arc(f.x,f.y,f.r,0,Math.PI*2);ctx.fill();ctx.globalAlpha=.8;ctx.strokeStyle='#9af08a';ctx.lineWidth=3;ctx.stroke()}
+  else if(f.k==='whirl'){ctx.globalAlpha=.5;ctx.strokeStyle='#7fd6ff';ctx.lineWidth=4;for(let i=0;i<3;i++){ctx.beginPath();ctx.arc(f.x,f.y,f.r*(.25+.25*i)*(.6+.4*p),LNK.clk*6+i*2,LNK.clk*6+i*2+4);ctx.stroke()}}
+  else if(f.k==='angel'){ctx.globalAlpha=.22;ctx.fillStyle='#fff3a0';ctx.beginPath();ctx.arc(f.x,f.y,f.r,0,Math.PI*2);ctx.fill();ctx.globalAlpha=.75;ctx.strokeStyle='#ffe9a8';ctx.lineWidth=3;ctx.stroke()}
+  else if(f.k==='clone'){ctx.globalAlpha=.5;ctx.fillStyle='#9fd6ff';ctx.strokeStyle='#e8f6ff';ctx.lineWidth=3;ctx.beginPath();ctx.arc(f.x,f.y,22,0,Math.PI*2);ctx.fill();ctx.stroke();if(f.hitT>0&&f.hitAt){ctx.globalAlpha=.8;ctx.beginPath();ctx.moveTo(f.x,f.y);ctx.lineTo(f.hitAt.x,f.hitAt.y);ctx.stroke()}}
+  else if(f.k==='arty'){for(const s of f.shots){ctx.globalAlpha=.45;ctx.strokeStyle='#ff9a4a';ctx.lineWidth=3;ctx.beginPath();ctx.arc(s.x,s.y,100*(1-s.t/.45),0,Math.PI*2);ctx.stroke()}}
+  ctx.restore()}}
+function lnkDrawHud(){
+ const a=activeChar();if(!a||party.length<2)return;
+ const rows=[];for(const b of party){if(b===a||b.dead)continue;const pk=lnkPick(a,b);if(pk)rows.push({b,pk,left:lnkLeft(a,b)})}
+ if(!rows.length)return;
+ ctx.save();ctx.font='700 11px Galmuri11,monospace';ctx.textBaseline='middle';
+ let y=H-188;const cx=W/2;
+ for(const r of rows){const ready=r.left<=0,txt='LINK '+r.pk.tag+' · '+LNK_FX[r.pk.tag].nm+' · '+(ready?'READY':r.left.toFixed(1)+'s'),w=ctx.measureText(txt).width+18;
+  ctx.globalAlpha=.82;ctx.fillStyle='rgba(10,16,28,.82)';ctx.strokeStyle=ready?'#ffe9a8':'#6a7b99';ctx.lineWidth=1;ctx.beginPath();ctx.rect(cx-w/2,y-9,w,18);ctx.fill();ctx.stroke();
+  ctx.globalAlpha=1;ctx.fillStyle=ready?'#ffe9a8':'#9fb0cc';ctx.textAlign='center';ctx.fillText(txt,cx,y);y-=21}
+ ctx.restore()}
+const LNK_draw=draw;
+draw=function(){LNK_draw();if(state!=='playing')return;ctx.save();ctx.translate(W/2,H/2);ctx.scale(camera.zoom,camera.zoom);ctx.translate(-camera.x,-camera.y);try{lnkDrawEnts()}finally{ctx.restore()}lnkDrawHud()};
+
+// ===== v0.18.42a · 교대 링크 연출 강화 (판정·수치 변경 없음) =====
+// 버프형: 출전 디지몬 주변에서 태그 색 입자가 천천히 올라오는 오라. 공격형: 다층 발광·충격파·입자·유성.
+// 성능: 입자 총량 상한(LNK_PF.max), 가산합성 원/사각형만 사용(그림자·필터 없음), 저사양/모바일은 자동 축소.
+const LNK_PF={max:(typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches)?110:240,aura:(typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches)?.5:1};
+const LNK_TC={'공룡형':'#ffb45a','용형':'#ff7a3a','짐승형':'#ffcf6a','조류형':'#b8f0d0','곤충형':'#a6e05a','식물형':'#5ee06a','수생형':'#5ab8ff','파충류형':'#e9eef7','천사형':'#ffe9a8','악마형':'#b070ff','언데드형':'#9a8cc8','원소형':'#ffffff','이형형':'#9fd6ff','기계형':'#ff6a6a','기사형':'#ffd27a','전사형':'#ff9a5a','마법사형':'#b0a0ff','사수형':'#ffb45a','어드벤처':'#7de29a','파워디지몬':'#7de29a','테이머즈':'#ff8a45','세이버즈':'#7de29a','어둠의 사천왕':'#8a4fd0','로얄나이츠':'#ffe9a8','칠대마왕':'#a040ff','삼대천사':'#fff3a0','반쵸':'#ffb45a','사대룡':'#ff5a3a','주인공':'#ffe9a8','빌런':'#7a4fb0','X항체':'#ff7ab0','라이벌':'#ff9a5a'};
+LNK.parts=[];
+function lnkPart(x,y,vx,vy,life,size,color,o){if(LNK.parts.length>=LNK_PF.max)return;LNK.parts.push({x,y,vx,vy,t:life,life,s:size,c:color,g:o&&o.g||0,f:o&&o.f||0,sq:o&&o.sq||0})}
+function lnkBurst(x,y,color,n,sp,life,size,up){n=Math.ceil(n*LNK_PF.aura*1.2);for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,v=sp*(.35+Math.random()*.65);lnkPart(x,y,Math.cos(a)*v,Math.sin(a)*v-(up||0),life*(.6+Math.random()*.6),size*(.6+Math.random()*.8),color,{f:.92})}}
+function lnkStream(x,y,a,len,arc,color,n,life){n=Math.ceil(n*LNK_PF.aura);for(let i=0;i<n;i++){const aa=a+(Math.random()-.5)*arc,d=Math.random()*len*.85,v=280+Math.random()*260;lnkPart(x+Math.cos(aa)*d*.25,y+Math.sin(aa)*d*.25,Math.cos(aa)*v,Math.sin(aa)*v,life*(.6+Math.random()*.6),2.5+Math.random()*3.5,color,{f:.9})}}
+// 생성 시점 연출 훅
+const LNK_fx0=lnkFx;
+lnkFx=function(o){const f=LNK_fx0(o);
+ try{
+  if(o.k==='ring'){lnkBurst(o.x,o.y,o.color,Math.min(34,8+o.r/8),o.r*1.6,.7,3.2)
+   if(o.fill||o.r>=200){LNK.ents.push({k:'shock',x:o.x,y:o.y,r:o.r*1.15,t:.45,total:.45,color:o.color})}}
+  else if(o.k==='cone'){lnkStream(o.x,o.y,o.a,o.len,o.arc,o.color,36,.6);LNK.ents.push({k:'shock',x:o.x,y:o.y,r:o.len*.35,t:.3,total:.3,color:o.color})}
+  else if(o.k==='beam'){const n=Math.ceil(16*LNK_PF.aura);for(let i=0;i<n;i++){const d=Math.random()*o.len,v=40+Math.random()*80;lnkPart(o.x+Math.cos(o.a)*d,o.y+Math.sin(o.a)*d,(Math.random()-.5)*v,(Math.random()-.5)*v-30,.6,3,o.color,{f:.93})}}
+  else if(o.k==='angel'){lnkBurst(o.x,o.y,'#ffe9a8',26,o.r*.9,.9,3,40)}
+  else if(o.k==='whirl'){lnkBurst(o.x,o.y,'#7fd6ff',22,o.r*.8,.9,3)}
+  else if(o.k==='vine'){lnkBurst(o.x,o.y,'#5ee06a',18,160,.8,3,30)}
+  else if(o.k==='clone'){lnkBurst(o.x,o.y,'#9fd6ff',20,180,.7,3)}
+ }catch(e){}
+ return f};
+// 교대 순간: 두 디지몬을 잇는 빛줄기 + 들어온 자리 기둥
+const LNK_fire0=lnkFire;
+lnkFire=function(out,inc){const r=LNK_fire0(out,inc);
+ if(r&&LNK.lastFire){const col=LNK_TC[LNK.lastFire.tag]||'#fff';
+  LNK.ents.push({k:'link',x:out.x,y:out.y,x2:inc.x,y2:inc.y,t:.35,total:.35,color:col});
+  LNK.ents.push({k:'pillar',x:inc.x,y:inc.y,t:.7,total:.7,color:col});
+  lnkBurst(inc.x,inc.y,col,18,220,.8,3,60)}
+ return r};
+// 버프 오라: 출전 디지몬 주변에서 태그 색 입자가 올라온다
+LNK.auraAcc=0;
+function lnkAura(dt){
+ const c=activeChar();if(!c||c.dead||!c.lnkB)return;
+ const keys=Object.keys(c.lnkB).filter(k=>c.lnkB[k].t>0).slice(0,3);if(!keys.length)return;
+ LNK.auraAcc+=dt*22*LNK_PF.aura;
+ while(LNK.auraAcc>=1){LNK.auraAcc-=1;
+  const k=keys[Math.floor(Math.random()*keys.length)],b=c.lnkB[k],tag=k.replace(/R$/,'');
+  const col=LNK_TC[tag]||'#fff',fade=Math.min(1,b.t/.6);if(Math.random()>fade)continue;
+  const a=Math.random()*Math.PI*2,rr=14+Math.random()*16;
+  lnkPart(c.x+Math.cos(a)*rr,c.y+10+Math.sin(a)*rr*.5,(Math.random()-.5)*14,-(34+Math.random()*46),.9+Math.random()*.7,1.6+Math.random()*2.4,col,{g:-8})}}
+function lnkPartTick(dt){
+ lnkAura(dt);
+ const P=LNK.parts;
+ for(let i=P.length-1;i>=0;i--){const p=P[i];p.t-=dt;if(p.t<=0){P[i]=P[P.length-1];P.pop();continue}
+  if(p.f){const k=Math.pow(p.f,dt*60);p.vx*=k;p.vy*=k}
+  p.vy+=p.g*dt;p.x+=p.vx*dt;p.y+=p.vy*dt}}
+const LNK_upd2=update;
+update=function(dt){const r=LNK_upd2(dt);if(state==='playing'&&!paused&&!ultimateState)lnkPartTick(dt);return r};
+const LNK_init2=initGame;
+initGame=function(...a){const r=LNK_init2(...a);LNK.parts.length=0;LNK.auraAcc=0;return r};
+// ---- 그리기 (가산합성) ----
+function lnkDrawEnts(){
+ const T=LNK.clk;ctx.save();ctx.globalCompositeOperation='lighter';
+ for(const f of LNK.ents){
+  const p=Math.max(0,Math.min(1,f.t/(f.total||1))),q=1-p;ctx.save();
+  if(f.k==='ring'){const r=f.r*(.25+.85*q);ctx.globalAlpha=Math.min(.8,p*1.3);ctx.strokeStyle=f.color;ctx.lineWidth=3+6*p;ctx.beginPath();ctx.arc(f.x,f.y,r,0,Math.PI*2);ctx.stroke();
+   ctx.lineWidth=1.5;ctx.globalAlpha*=.8;ctx.beginPath();ctx.arc(f.x,f.y,r*.72,0,Math.PI*2);ctx.stroke();
+   if(f.fill){const g=ctx.createRadialGradient(f.x,f.y,r*.1,f.x,f.y,r);g.addColorStop(0,'#ffffff');g.addColorStop(.35,f.color);g.addColorStop(1,'rgba(0,0,0,0)');ctx.globalAlpha=.5*p;ctx.fillStyle=g;ctx.beginPath();ctx.arc(f.x,f.y,r,0,Math.PI*2);ctx.fill()}
+   else{ctx.globalAlpha=.25*p;ctx.fillStyle=f.color;ctx.beginPath();ctx.arc(f.x,f.y,r*.8,0,Math.PI*2);ctx.fill()}}
+  else if(f.k==='shock'){const r=f.r*(.2+.9*q);ctx.globalAlpha=.6*p;ctx.strokeStyle='#fff';ctx.lineWidth=2+8*p;ctx.beginPath();ctx.arc(f.x,f.y,r,0,Math.PI*2);ctx.stroke();ctx.strokeStyle=f.color;ctx.lineWidth=4+14*p;ctx.globalAlpha=.3*p;ctx.stroke()}
+  else if(f.k==='cone'){const len=f.len*(.35+.8*Math.min(1,q*2.2));const g=ctx.createRadialGradient(f.x,f.y,0,f.x,f.y,len);g.addColorStop(0,'#ffffff');g.addColorStop(.3,f.color);g.addColorStop(1,'rgba(0,0,0,0)');
+   ctx.globalAlpha=.75*p;ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(f.x,f.y);ctx.arc(f.x,f.y,len,f.a-f.arc/2,f.a+f.arc/2);ctx.closePath();ctx.fill();
+   ctx.globalAlpha=.5*p;ctx.strokeStyle=f.color;ctx.lineWidth=2;for(let i=-3;i<=3;i++){const aa=f.a+i*f.arc/7;ctx.beginPath();ctx.moveTo(f.x+Math.cos(aa)*len*.15,f.y+Math.sin(aa)*len*.15);ctx.lineTo(f.x+Math.cos(aa)*len,f.y+Math.sin(aa)*len);ctx.stroke()}}
+  else if(f.k==='beam'){const ex=f.x+Math.cos(f.a)*f.len*Math.min(1,q*4+.2),ey=f.y+Math.sin(f.a)*f.len*Math.min(1,q*4+.2);ctx.lineCap='round';
+   ctx.globalAlpha=.35*p;ctx.strokeStyle=f.color;ctx.lineWidth=f.w*(.5+.5*p);ctx.beginPath();ctx.moveTo(f.x,f.y);ctx.lineTo(ex,ey);ctx.stroke();
+   ctx.globalAlpha=.7*p;ctx.lineWidth=f.w*.4*p+3;ctx.stroke();ctx.strokeStyle='#fff';ctx.globalAlpha=.9*p;ctx.lineWidth=f.w*.15*p+2;ctx.stroke()}
+  else if(f.k==='link'){ctx.lineCap='round';const wob=Math.sin(T*40)*3;ctx.globalAlpha=.8*p;ctx.strokeStyle=f.color;ctx.lineWidth=10*p+2;ctx.beginPath();ctx.moveTo(f.x,f.y);ctx.quadraticCurveTo((f.x+f.x2)/2+wob,(f.y+f.y2)/2-24,f.x2,f.y2);ctx.stroke();ctx.strokeStyle='#fff';ctx.lineWidth=3*p+1;ctx.stroke()}
+  else if(f.k==='pillar'){const h=220*Math.min(1,q*5+.15),w=30*(.4+p);const g=ctx.createLinearGradient(0,f.y-h,0,f.y+10);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(.6,f.color);g.addColorStop(1,'#fff');ctx.globalAlpha=.55*p;ctx.fillStyle=g;ctx.fillRect(f.x-w/2,f.y-h,w,h+10)}
+  else if(f.k==='bug'){ctx.globalAlpha=.55;ctx.fillStyle='#b6ff6a';ctx.beginPath();ctx.arc(f.x,f.y,9,0,Math.PI*2);ctx.fill();ctx.globalAlpha=.95;ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(f.x,f.y,3.5,0,Math.PI*2);ctx.fill();
+   if(Math.random()<.5)lnkPart(f.x,f.y,(Math.random()-.5)*30,(Math.random()-.5)*30,.35,2.5,'#a6e05a',{})}
+  else if(f.k==='vine'){const g=ctx.createRadialGradient(f.x,f.y,f.r*.1,f.x,f.y,f.r);g.addColorStop(0,'rgba(120,255,120,.55)');g.addColorStop(1,'rgba(40,160,60,0)');ctx.globalAlpha=.8;ctx.fillStyle=g;ctx.beginPath();ctx.arc(f.x,f.y,f.r,0,Math.PI*2);ctx.fill();
+   ctx.globalAlpha=.6;ctx.strokeStyle='#9af08a';ctx.lineWidth=2;for(let i=0;i<6;i++){const a=T*1.5+i*1.047;ctx.beginPath();ctx.moveTo(f.x,f.y);ctx.quadraticCurveTo(f.x+Math.cos(a+.6)*f.r*.6,f.y+Math.sin(a+.6)*f.r*.6,f.x+Math.cos(a)*f.r*.95,f.y+Math.sin(a)*f.r*.95);ctx.stroke()}
+   if(Math.random()<.4)lnkPart(f.x+(Math.random()-.5)*f.r,f.y+(Math.random()-.5)*f.r,0,-40,.9,2.5,'#7fff8a',{})}
+  else if(f.k==='whirl'){ctx.lineWidth=5;for(let i=0;i<5;i++){const rr=f.r*(.12+.18*i)*(.55+.45*p);ctx.globalAlpha=.55-.07*i;ctx.strokeStyle=i%2?'#9fe0ff':'#4aa8ff';ctx.beginPath();ctx.arc(f.x,f.y,rr,T*(7-i)+i*2,T*(7-i)+i*2+3.6);ctx.stroke()}
+   if(Math.random()<.7){const a=Math.random()*6.283,rr=f.r*(.3+Math.random()*.7);lnkPart(f.x+Math.cos(a)*rr,f.y+Math.sin(a)*rr,-Math.sin(a)*120,Math.cos(a)*120,.5,2.5,'#9fe0ff',{})}}
+  else if(f.k==='angel'){const g=ctx.createRadialGradient(f.x,f.y,f.r*.2,f.x,f.y,f.r);g.addColorStop(0,'rgba(255,245,190,.45)');g.addColorStop(1,'rgba(255,220,120,0)');ctx.globalAlpha=.6+.2*Math.sin(T*4);ctx.fillStyle=g;ctx.beginPath();ctx.arc(f.x,f.y,f.r,0,Math.PI*2);ctx.fill();
+   ctx.globalAlpha=.8;ctx.strokeStyle='#ffe9a8';ctx.lineWidth=2;ctx.beginPath();ctx.arc(f.x,f.y,f.r,0,Math.PI*2);ctx.stroke();ctx.globalAlpha=.5;ctx.beginPath();for(let i=0;i<8;i++){const a=T*.6+i*.785;ctx.moveTo(f.x+Math.cos(a)*f.r*.55,f.y+Math.sin(a)*f.r*.55);ctx.lineTo(f.x+Math.cos(a)*f.r*.95,f.y+Math.sin(a)*f.r*.95)}ctx.stroke();
+   if(Math.random()<.5)lnkPart(f.x+(Math.random()-.5)*f.r*1.6,f.y+(Math.random()-.5)*f.r*1.6,0,-50,1,2.5,'#fff3a0',{})}
+  else if(f.k==='clone'){ctx.globalAlpha=.45;ctx.fillStyle='#9fd6ff';ctx.beginPath();ctx.arc(f.x,f.y,24,0,Math.PI*2);ctx.fill();ctx.globalAlpha=.9;ctx.strokeStyle='#e8f6ff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(f.x,f.y,24+3*Math.sin(T*8),0,Math.PI*2);ctx.stroke();
+   if(f.hitT>0&&f.hitAt){ctx.strokeStyle='#fff';ctx.lineWidth=4;ctx.globalAlpha=.9;ctx.beginPath();ctx.moveTo(f.x,f.y);ctx.lineTo(f.hitAt.x,f.hitAt.y);ctx.stroke()}}
+  else if(f.k==='arty'){for(const s of f.shots){const u=1-s.t/.45,sy=s.y-340*(1-u)*(1-u),sx=s.x-60*(1-u);ctx.strokeStyle='#ffb45a';ctx.lineWidth=4;ctx.globalAlpha=.8;ctx.beginPath();ctx.moveTo(sx-36*(1-u),sy-90*(1-u));ctx.lineTo(sx,sy);ctx.stroke();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(sx,sy,5,0,Math.PI*2);ctx.fill();
+    ctx.globalAlpha=.35;ctx.strokeStyle='#ff6a3a';ctx.lineWidth=2;ctx.beginPath();ctx.arc(s.x,s.y,100*u,0,Math.PI*2);ctx.stroke()}}
+  ctx.restore()}
+ // 입자
+ for(const p of LNK.parts){const k=p.t/p.life;ctx.globalAlpha=Math.min(1,k*1.6)*.9;ctx.fillStyle=p.c;const s=p.s*(.5+.5*k);ctx.fillRect(p.x-s,p.y-s,s*2,s*2)}
+ ctx.restore()}
 
 // Local persistence is deliberately opt-in and separate from memory upgrades.
 function rhRead(){let raw;try{raw=localStorage.getItem(RH_KEY)}catch(e){throw Error('브라우저 저장소를 사용할 수 없습니다.')}if(!raw)return {schema:1,runs:[]};const d=JSON.parse(raw);if(d.schema!==1||!Array.isArray(d.runs)||d.runs.some(r=>!r||typeof r.uid!=='string'||!Array.isArray(r.events)||!r.members))throw Error('저장된 런 기록을 읽을 수 없습니다. 기존 데이터는 변경하지 않았습니다.');return d}
