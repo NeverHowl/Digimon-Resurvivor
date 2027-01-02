@@ -7,7 +7,7 @@
   if(window.DR_DEMO&&window.DR_DEMO.ids&&typeof v==='string'){const m=v.match(/assets\/digimon\/([^\/]+)\//);if(m&&!window.DR_DEMO.ids.includes(m[1].replace(/_v014fd$/,''))&&!/^(poweredmugendramon)$/.test(m[1]))return}
   if(typeof v==='string'&&/assets\/digimon\/mugendramon\//.test(v)&&!this.__idFb){this.__idFb=1;this.addEventListener('error',()=>{const fb=v.replace(/(assets\/digimon\/)(.*)/,(m,a,rest)=>a+rest.replace(/mugendramon/g,'poweredmugendramon'));d.set.call(this,fb)},{once:true})}
   d.set.call(this,v)}})}
-const DR_VERSION='0.18.42b',DR_BUILD_LABEL='Gate Merchant Near',DR_TITLE='디지몬 RE:서바이버 v.'+DR_VERSION,DR_BADGE='BUILD v.'+DR_VERSION+' · '+DR_BUILD_LABEL;
+const DR_VERSION='0.18.43',DR_BUILD_LABEL='Ryu Shield Blade',DR_TITLE='디지몬 RE:서바이버 v.'+DR_VERSION,DR_BADGE='BUILD v.'+DR_VERSION+' · '+DR_BUILD_LABEL;
 let evoQuiet=0; // >0 while a practice trial is being assembled: its setup evolutions are silent
 if(!window.DR_SPRITE_DATA){const n=document.getElementById('gameErrorNotice');if(n){n.hidden=false;n.textContent='sprite_data.js 파일을 불러오지 못했습니다. patch.js와 같은 폴더에 함께 올렸는지 확인한 뒤 새로고침해 주세요.'}throw new Error('sprite_data.js missing')}
 const $=s=>document.querySelector(s), clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), rnd=(a,b)=>a+Math.random()*(b-a), dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -24524,7 +24524,13 @@ const G27_CD=[5.5,6,6.5,7.5];
 const G27_N=[1,2,3,4];                       // 시전당 물리 스택(대상당 1회). 궁극체도 0→5를 한 번에 못 만든다
 const G27_DARK={n:10,gap:.5,dmg:.2,r:60}; // 다크드라몬 E: 연속 10발 · 발사 간격 · 1발 피해(기존 1발의 20%) · 반경. 스택은 투사체당 물리1+어둠1
 const G27_DARK_N=3;                          // 다크드라몬: 물리 3 + 어둠 3
-const G27_GUARD_HALF=1.4,G27_GUARD_MAX=2.5,G27_GUARD_SPEED=.5;
+const G27_GUARD_HALF=1.4,G27_GUARD_MAX=6,G27_GUARD_SPEED=.8;
+// v0.18.43 류우 라인 E 리워크: 쉴드 전개(1회) → 검기 발사(2회). 수치는 모두 임시(가안).
+//  hp: 쉴드 한도(최대 체력 비율, 기준: 마그나몬 E 보호막 22%) · conv: 막은 피해 → 추가 피해 전환율 · perf: 완벽 방어(쉴드 유지 발사) 보너스
+const G27_RSH={T:6,hp:[.14,.17,.20,.22],conv:[.30,.40,.50,.60],perf:[.08,.10,.12,.15],backMul:.75,boomR:210,boomMul:.6,
+ proj:[{kind:'katana',w:70,speed:1500,reach:620},{kind:'spear',w:56,speed:2100,reach:840},{kind:'glaive',w:120,speed:1150,reach:560,back:1},{kind:'ryuken',w:140,speed:1300,reach:900,boom:1}]};
+function g27OpenShield(c){const i=g27Rank(c),max=c.maxHp*G27_RSH.hp[i];return{t:0,lastDR:-9,tap:true,hp:max,max,abs:0,perfect:true,xfer:false}}
+function g27ShieldBreak(c){effects.push({type:'ring',x:c.x,y:c.y,r:150,t:.3,color:'#ffd27a'});for(const e of g27Live()){if(e.kind==='boss'||e.kind==='elite')continue;const dx=e.x-c.x,dy=e.y-c.y,d=Math.hypot(dx,dy)||1;if(d<150+v101EnemyHitRadius(e)){e.x+=dx/d*70;e.y+=dy/d*70}}}
 const G27_COUNTER_DEF=[.08,.10,.12,.15],G27_COUNTER_T=4;
 const G27_MUSHA_PHYS=[1,2,3,4],G27_MUSHA_DEF=[.03,.04,.05,.06],G27_MUSHA_T=3;
 const G27_MARK=[.05,.07,.09,.12],G27_ELITE=[0,.10,.15,.20];
@@ -24548,10 +24554,10 @@ const G27_Q={
  brigadramon:{n:'BRIGADE STRIKE',t:'buff',at:'self',r:400,co:{atk:1.0,physical:4.2},st:3}
 };
 const G27_E_TEXT={
- ryudamon:'E 또는 좌클릭을 누르는 동안 가드(정면 공격 100% 차단, 이동속도 50%, 최대 2.5초) → 떼면 돌진 · 공격을 실제로 막은 직후 0.5초 안에 떼면 반격(적 방어 -8% 4초) · 물리 1스택 · CD 5.5초',
- ginryumon:'E 가드(정면 공격 100% 차단) → 떼면 돌진 · 반격 시 적 방어 -10% 4초 · 물리 2스택 · CD 6초',
- hisaryumon:'E 가드(정면 공격 100% 차단) → 떼면 돌진 · 반격 시 적 방어 -12% 4초 · 물리 3스택 · CD 6.5초',
- ouryumon:'E 가드(정면 공격 100% 차단) → 떼면 돌진 · 반격 시 적 방어 -15% 4초 · 물리 4스택 · 돌진 뒤 검이 되어 동료와 교대, 6초간 주력 기본공격마다 넓은 참격 · CD 7.5초',
+ ryudamon:'E 정면 쉴드 전개(한도: 최대 체력의 14%, 한도 안의 피해는 0, 최대 6초) → 다시 E로 검기 발사(관통) · 막은 피해의 30%가 추가 피해 · 쉴드를 유지한 채 쏘면 완벽 방어 보너스 · 전개 중 태그하면 교체 디지몬에게 쉴드 전달 · 물리 1스택 · CD 5.5초',
+ ginryumon:'E 정면 쉴드 전개(한도: 최대 체력의 17%, 최대 6초) → 다시 E로 창 발사(빠르고 긴 관통) · 막은 피해의 40%가 추가 피해 · 완벽 방어 보너스 +10% · 전개 중 태그하면 쉴드 전달 · 물리 2스택 · CD 6초',
+ hisaryumon:'E 정면 쉴드 전개(한도: 최대 체력의 20%, 최대 6초) → 다시 E로 언월도 발사(날아가 베고 돌아오며 왕복 2회 타격) · 막은 피해의 50%가 추가 피해 · 완벽 방어 보너스 +12% · 전개 중 태그하면 쉴드 전달 · 물리 3스택 · CD 6.5초',
+ ouryumon:'E 정면 쉴드 전개(한도: 최대 체력의 22%, 최대 6초) → 다시 E로 왕룡검 발사(끝 지점에서 폭발) · 발사 뒤 검이 되어 동료와 교대, 6초간 주력 기본공격마다 넓은 참격 · 막은 피해의 60%가 추가 피해 · 완벽 방어 보너스 +15% · 전개 중 태그하면 쉴드 전달 · 물리 4스택 · CD 7.5초',
  gaiomon:'E 커서 방향으로 빠르게 돌진 · 경로상 적에게 기본공격 피해 + 디버프(2초간 받는 피해의 50%를 축적했다가 폭발) · 패시브 잔영검: 기본공격마다 1초 뒤 기본공격 50% 피해의 참격 · 시전 후 2초 내 1회 재사용(재사용 또는 2초 경과 시 쿨다운 시작) · CD 12초',
  commandramon:'E 또는 좌클릭을 누르는 동안 차징(최대 1.5초, 이동 불가) → 떼거나 대시하면 관통 투사체 발사 · 충전할수록 커지고 멀리 날아가며 최대 충전 시 화면 끝까지 닿음 · 물리 1스택 · CD 5.5초',
  shieldramon:'E/좌클릭 차징(이동 불가) → 충전량에 따라 관통 나이프 2~5자루 발사, 총피해를 나눔 · 최대 충전 시 화면 끝까지 · 물리 2스택 · CD 6초',
@@ -24564,7 +24570,7 @@ const G27_E_TEXT={
 const G27_Q_TEXT={ryudamon:'전방 부채꼴 참격',ginryumon:'전방 직선 참격',hisaryumon:'지정 지점 광풍',ouryumon:'전방 대형 검기',gaiomon:'주변 전체 참격',commandramon:'전방 관통 사격',shieldramon:'전방 나이프 부채꼴',tankdramon:'지정 지점 포격',darkdramon:'전방 어둠 관통 광선',highcommandramon:'8초간 소환수 공격력·공격속도 +30%(소환수가 없으면 코만드라몬 2기 소환, 남은 시간은 8초로 연장)',cargodramon:'8초간 소환수 공격력·공격속도 +40% · 하이코만드라몬 1기 추가 소환(소환수가 없으면 2기+1기)',brigadramon:'8초간 소환수 공격력·공격속도 +50% · 2초마다 카고드라몬이 맵을 직선으로 가로지르며 1초 뒤 지나간 경로를 따라 연쇄 폭발(소환수 공격의 1.2배)'};
 for(const f of G27_NEW){V5_ULT_NAME[f]=G27_Q[f].n;V014FC_E_DETAIL[f]=G27_E_TEXT[f];V014FC_Q_DETAIL[f]=G27_Q[f].n+' · '+G27_Q_TEXT[f]+' (임시)'}
 Object.assign(STARTER_META,{
- ryudamon:{role:'데이터 · 가드 돌진',desc:'E를 누르면 가드, 떼면 돌진한다. 직전에 막았다면 반격이 된다. 분기: 존버하면 가이오몬으로 한 번에 진화.',e:'가드 → 돌진',q:G27_Q.ryudamon.n,evo:[...G27_LINE_R,'gaiomon'].map(f=>G27_NAMES[f])},
+ ryudamon:{role:'데이터 · 쉴드 검기',desc:'E로 정면 쉴드를 펼치고 다시 E로 검기를 쏜다. 막은 피해만큼 검기가 강해지고, 태그하면 쉴드를 동료에게 넘긴다. 분기: 존버하면 가이오몬으로 한 번에 진화.',e:'쉴드 → 검기',q:G27_Q.ryudamon.n,evo:[...G27_LINE_R,'gaiomon'].map(f=>G27_NAMES[f])},
  commandramon:{role:'백신 · 차징 사격',desc:'이동을 멈추고 E를 모아 쏜다. 분기: 하이코만드라몬 계열은 이전 단계 부대를 소환한다.',e:'차징 사격',q:G27_Q.commandramon.n,evo:G27_LINE_C.map(f=>G27_NAMES[f])}
 });
 Object.assign(defaultSub,{ryudamon:'breakShot',commandramon:'breakShot'});
@@ -24588,7 +24594,7 @@ v011TraitState=function(c,...a){const st=G27_traitState(c,...a);if(!c||!st)retur
  return st};
 // ---- evolution ----
 const g27BranchPts=c=>(v108Score(c,'strong')||0)+(v108Score(c,'rapid')||0)+(v108Score(c,'giant')||0);
-for(let i=0;i<3;i++){V5_EVO[G27_LINE_R[i]]=[[G27_LINE_R[i+1],'정규 · 가드 돌진']];V5_EVO[G27_LINE_C[i]]=[[G27_LINE_C[i+1],'정규 · 차징 사격']]}
+for(let i=0;i<3;i++){V5_EVO[G27_LINE_R[i]]=[[G27_LINE_R[i+1],'정규 · 쉴드 검기']];V5_EVO[G27_LINE_C[i]]=[[G27_LINE_C[i+1],'정규 · 차징 사격']]}
 V5_EVO.ouryumon=[];V5_EVO.darkdramon=[];V5_EVO.gaiomon=[];
 V5_EVO.ryudamon.push(['gaiomon','분기 · 존버: 궁극체까지의 EVO(395)를 모아 한 번에 진화']);
 V5_EVO.commandramon.push(['highcommandramon','분기 · 기본공격 피해·공격속도·범위 투자 합 3점 이상']);
@@ -24652,7 +24658,10 @@ playerHit=function(c,raw,...r){
    if(!ok&&o.g27Old&&g27Clock-o.g27Old.t<.4)ok=inF(o.g27Old.x,o.g27Old.y);
    if(!ok&&o.g27H&&g27Clock-o.g27H.t<.4)ok=inF(o.g27H.x,o.g27H.y);
    if(!ok&&v&&(v.x||v.y))ok=inF(c.x-v.x*1000,c.y-v.y*1000);
-   if(ok){g.lastDR=g27Clock;effects.push({type:'ring',x:c.x+Math.cos(face)*46,y:c.y-14+Math.sin(face)*34,r:34,t:.14,color:'#ffe9b0'});return}}}
+   if(ok&&g.hp>0){g.lastDR=g27Clock;const dmg=Math.max(1,damage(raw,c.def)),take=Math.min(g.hp,dmg);g.hp-=take;g.abs+=take;
+    effects.push({type:'ring',x:c.x+Math.cos(face)*46,y:c.y-14+Math.sin(face)*34,r:34,t:.14,color:'#ffe9b0'});
+    if(g.hp<=1e-6){g.hp=0;g.perfect=false;g27ShieldBreak(c);showMsg('SHIELD BREAK',500)}
+    if(take>=dmg-1e-6)return;raw=raw*(dmg-take)/dmg}}}
  return G27_playerHit(c,raw,...r)};
 const G27_moveSpeed=moveSpeed;
 moveSpeed=function(c){const v=G27_moveSpeed(c);return c?.g27Charge?0:c?.g27Guard?v*G27_GUARD_SPEED:v};
@@ -24660,7 +24669,7 @@ moveSpeed=function(c){const v=G27_moveSpeed(c);return c?.g27Charge?0:c?.g27Guard
 const G27_basic=basicAttack;
 basicAttack=function(c,aiTarget=null){
  if(!G27_SET.has(c?.form)){const was=c?.atkCd||0,r=G27_basic(c,aiTarget);if(c&&!c.dead&&was<=0){if(c.atkCd>0)g27OnBasic(c,aiTarget);else if(!aiTarget)c.g27SwordWait=g27Clock+1}return r}
- if(c.dead||c.atkCd>0||c.g27Guard||c.g27Charge||c.g27Sword||ultimateState)return;
+ if(c.dead||c.atkCd>0||(c.g27Guard&&!c.g27Guard.tap)||c.g27Charge||c.g27Sword||ultimateState)return;
  const d=charDefs[c.form],a=aiTarget?Math.atan2(aiTarget.y-c.y,aiTarget.x-c.x):dirToMouse(c).a,dx=Math.cos(a),dy=Math.sin(a),range=d.range*(1+c.attackRangeBonus),
   co=d.melee?{atk:1,physical:.65}:{atk:.75,physical:.60},raw=v091WithContext('basic',()=>calc(c,co))*(aiTarget?.65:1);
  c.atkCd=d.attackCd/atkRate(c);
@@ -24704,6 +24713,10 @@ skillE=function(c,...args){
  if(!G27_SET.has(c?.form))return G27_skillE(c,...args);
  if(c.dead||paused||ultimateState||v111Evolution)return;
  const f=c.form;
+ if(G27_HOLD.has(f)&&G27_LINE_R.includes(f)){ // 탭 토글: 1회 쉴드 · 2회 발사(전달받은 쉴드는 쿨다운과 무관하게 발사 가능)
+  if(c.g27Guard){if(c.g27Guard.t>=.12)g27GuardDash(c);return}
+  if(c.skillCd>0||c.g27Charge)return;
+  c.rgPendingAttack=null;c.v106PendingAttack=null;c.g27Guard=g27OpenShield(c);return}
  if(G27_HOLD.has(f)){if(c.skillCd>0||c.g27Guard||c.g27Charge)return;
   c.rgPendingAttack=null;c.v106PendingAttack=null;
   if(G27_RYSET.has(f))c.g27Guard={t:0,lastDR:-9};else c.g27Charge={t:0};
@@ -24713,23 +24726,22 @@ skillE=function(c,...args){
 };
 function g27Release(c){
  if(!c||!(c.g27Guard||c.g27Charge))return;
+ if(c.g27Guard&&c.g27Guard.tap&&!c.g27Charge)return; // 탭 토글 쉴드는 떼도 유지
  if(!mcAllowed(c)||c!==activeChar()||c.dead){g27Cancel(c);return}
  if(c.g27Guard)g27GuardDash(c);else g27FireCharge(c,false)}
 function g27Cancel(c){if(c){c.g27Guard=null;c.g27Charge=null}}
 function g27CancelAll(){for(const c of party)g27Cancel(c);g27Held.clear();if(g27Pointer!==null)try{vMobileResetAim()}catch(e){}g27Pointer=null}
 // ---- 류우다몬 계열: 가드 → 돌진 ----
 function g27Dash(c,d,dist,dur=.2){const x0=c.x,y0=c.y;dashEntity(c,d.x,d.y,dist,dur,true);return{x0,y0,x1:clamp(x0+d.x*dist,30,WORLD.w-30),y1:clamp(y0+d.y*dist,30,WORLD.h-30)}}
-function g27GuardDash(c){
- const g=c.g27Guard;c.g27Guard=null;if(!g)return;
+function g27GuardDash(c){ // v0.18.43: 쉴드 → 검기 발사 (이름은 기존 래퍼·링크 호환을 위해 유지)
+ const g=c.g27Guard;if(!g||!G27_LINE_R.includes(c.form))return;c.g27Guard=null;
  c.v106Action={kind:'release',t:V12_RELEASE_T};
- const i=g27Rank(c),d=g27Aim(c),counter=g27Clock-g.lastDR<=.5,seg=g27Dash(c,d,[250,270,290,310][i]),seen={},
-  raw=v092RawE(c,G27_ANCHOR[i]),w=(90+i*10)*v104SkillScale(c);
- c.skillCd=tyrCooldown(c,G27_CD[i]);
- for(const e of g27Live())if(g27OnSeg(e,seg.x0,seg.y0,seg.x1,seg.y1,w)){
-  g27Hit(e,c,raw,seen,G27_N[i]);
-  if(counter&&!e.dead)g27DefApply(e,'counter',G27_COUNTER_DEF[i],G27_COUNTER_T)}
- (G27_DASH_FX[c.form]&&g27Aura(c,G27_DASH_FX[c.form],Math.atan2(d.y,d.x),.2))||effects.push({type:'lineBurst',x:seg.x0,y:seg.y0,dx:d.x,dy:d.y,len:Math.hypot(seg.x1-seg.x0,seg.y1-seg.y0),w,t:.3,color:counter?'#ffe27a':'#ffb27a'});
- if(counter)effects.push({type:'ring',x:seg.x1,y:seg.y1,r:60,t:.35,color:'#ffe27a'});
+ const i=g27Rank(c),d=g27Aim(c),sc=v104SkillScale(c),perfect=!!(g.perfect&&g.hp>0&&g.abs>0),K=G27_RSH.proj[i];
+ let raw=v092RawE(c,G27_ANCHOR[i]);raw=raw*(perfect?1+G27_RSH.perf[i]:1)+g.abs*G27_RSH.conv[i];
+ if(!g.xfer)c.skillCd=tyrCooldown(c,G27_CD[i]);
+ const ox=c.x+d.x*34,oy=c.y-12+d.y*26,w=K.w*sc*(perfect?1.15:1);
+ g27Shoot({kind:K.kind,x:ox,y:oy,dx:d.x,dy:d.y,speed:K.speed,r:w,reach:K.reach*sc,raw,seen:{},N:G27_N[i],color:perfect?'#ffd95a':'#bfe6ff',perfect,back:!!K.back,boom:!!K.boom,sc},c);
+ effects.push({type:'ring',x:ox,y:oy,r:perfect?64:46,t:.25,color:perfect?'#ffd95a':'#bfe6ff'});
  if(c.form==='ouryumon'){const idx=party.indexOf(c),n=party.length;let partner=null;
   for(let k=1;k<n;k++){const p=party[(idx+k)%n];if(p&&!p.dead&&p.hp>0){partner=p;break}}
   if(partner)g27Later(.22,()=>{if(c.dead||partner.dead||state!=='playing')return;c.g27Sword={t:6*v115DurationMul(c),total:6*v115DurationMul(c)};r173ForceTag(c,partner)})}
@@ -24767,8 +24779,14 @@ function g27Edge(d){const z=camera.zoom||1,hx=W/z/2,hy=H/z/2;return Math.min(Mat
 function g27Shoot(o,c){g27Proj.push({...o,c,life:o.reach/o.speed,hit:new Set()})}
 function g27ProjStep(dt){
  for(const p of g27Proj){if(p.c.dead){p.life=0;continue}
+  if(p.bk){const tx=p.c.x-p.x,ty=p.c.y-12-p.y,td=Math.hypot(tx,ty)||1;p.dx=tx/td;p.dy=ty/td;if(td<60)p.life=0} // 언월도 귀환: 시전자에게 유도
   const x0=p.x,y0=p.y,st=p.speed*dt;p.x+=p.dx*st;p.y+=p.dy*st;p.life-=dt;
-  for(const e of g27Live()){if(p.hit.has(e))continue;if(g27OnSeg(e,x0,y0,p.x,p.y,p.r)){p.hit.add(e);g27Hit(e,p.c,p.raw,p.seen,p.N,p.darkN);playSkillHit(.35)}}}
+  for(const e of g27Live()){if(p.hit.has(e))continue;if(g27OnSeg(e,x0,y0,p.x,p.y,p.r)){p.hit.add(e);g27Hit(e,p.c,p.raw,p.seen,p.N,p.darkN);playSkillHit(.35)}}
+  if(p.life<=0){
+   if(p.back&&!p.bk){p.bk=true;p.hit=new Set();p.raw*=G27_RSH.backMul;p.speed*=1.2;p.life=4}
+   else if(p.boom&&!p.boomed){p.boomed=true;const rr=G27_RSH.boomR*(p.sc||1),br=p.raw*G27_RSH.boomMul;
+    for(const e of g27Live())if(Math.hypot(e.x-p.x,e.y-p.y)<rr+v101EnemyHitRadius(e))v092Hit(e,p.c,br,'physical',0);
+    g27Boom(p.x,p.y,rr,0,.3);playSkillHit(.5)}}}
  g27Proj=g27Proj.filter(p=>p.life>0)}
 function g27FireCharge(c,fromDash){
  const ch=c.g27Charge;if(!ch)return;c.g27Charge=null;
@@ -24797,7 +24815,7 @@ function g27FireCharge(c,fromDash){
 const G27_dash=doDash;
 doDash=function(...a){const c=activeChar();
  if(c?.g27Charge&&!paused&&state==='playing'&&!ultimateState){if(c.dash>0&&!c.dead){g27FireCharge(c,true);return G27_dash(...a)}return}
- if(c?.g27Guard&&!paused&&state==='playing'&&!ultimateState)return; // 가드 중 대시는 E를 떼서 쓴다
+ if(c?.g27Guard&&!c.g27Guard.tap&&!paused&&state==='playing'&&!ultimateState)return;
  return G27_dash(...a)};
 // ---- 하이코만드라몬 분기: 소환 ----
 function g27SummonE(c){
@@ -24884,8 +24902,54 @@ const G27_skillInfo=skillInfo;
 skillInfo=function(c){
  if(!G27_SET.has(c?.form))return G27_skillInfo(c);
  return['E: '+G27_E_TEXT[c.form],'Q: '+G27_Q[c.form].n+' · '+G27_Q_TEXT[c.form],'서브웨폰: '+(subDefs[c.equipSub]?.name||'없음'),'진화 유산: '+v5TraitText(c)]};
+// ---- 류우 라인 투사체(캔버스 무기: 카타나·창·언월도, 왕룡검은 스프라이트) ----
+function g27DrawRyu(p,a){
+ const col=p.perfect?'#ffd95a':'#bfe6ff',tl=p.kind==='spear'?300:p.kind==='ryuken'?280:220,tw=p.r*.5;
+ ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.kind==='glaive'?a:a);ctx.globalCompositeOperation='lighter';
+ const g=ctx.createLinearGradient(-tl,0,0,0);g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(.75,col);g.addColorStop(1,'rgba(255,255,255,0)');ctx.globalAlpha=.32;ctx.fillStyle=g;
+ ctx.beginPath();ctx.moveTo(-tl,0);ctx.quadraticCurveTo(-tl*.4,-tw*1.1,20,0);ctx.quadraticCurveTo(-tl*.4,tw*1.1,-tl,0);ctx.closePath();ctx.fill();
+ if(p.perfect){const rg=ctx.createRadialGradient(0,0,4,0,0,90);rg.addColorStop(0,'rgba(255,230,120,.55)');rg.addColorStop(1,'rgba(255,200,60,0)');ctx.globalAlpha=.8;ctx.fillStyle=rg;ctx.beginPath();ctx.arc(0,0,90,0,Math.PI*2);ctx.fill()}
+ ctx.restore();
+ if(p.kind==='ryuken'&&g27FxOK('ouryumon_weapon')){g27FxBlit('ouryumon_weapon',p.x,p.y,a,{len:300,axb:.5,ayb:.5});return}
+ ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.kind==='glaive'?g27Clock*16:a);
+ if(p.kind==='katana'){
+  ctx.fillStyle='#3a2a20';ctx.fillRect(-86,-4,40,8);ctx.strokeStyle='#c9a24a';ctx.lineWidth=1.5;for(let k=0;k<4;k++){ctx.beginPath();ctx.moveTo(-82+k*9,-4);ctx.lineTo(-76+k*9,4);ctx.stroke()}
+  ctx.fillStyle='#d6b24a';ctx.beginPath();ctx.ellipse(-44,0,4,11,0,0,Math.PI*2);ctx.fill();
+  const bg=ctx.createLinearGradient(0,-8,0,6);bg.addColorStop(0,'#ffffff');bg.addColorStop(.5,'#d5e4f2');bg.addColorStop(1,'#8fa6bd');
+  ctx.fillStyle=bg;ctx.beginPath();ctx.moveTo(-40,-5);ctx.quadraticCurveTo(20,-11,92,-2);ctx.lineTo(98,3);ctx.quadraticCurveTo(24,2,-40,5);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(-36,1);ctx.quadraticCurveTo(24,-4,90,0);ctx.stroke()}
+ else if(p.kind==='spear'){
+  ctx.fillStyle='#6b4a2a';ctx.fillRect(-170,-3,240,6);ctx.fillStyle='#d6b24a';ctx.fillRect(-120,-4,7,8);ctx.fillRect(-60,-4,7,8);ctx.fillRect(-174,-4,6,8);
+  ctx.fillStyle='#d8343a';ctx.beginPath();ctx.ellipse(58,0,9,10,0,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#ff8a8a';ctx.lineWidth=1.5;for(let k=-2;k<=2;k++){ctx.beginPath();ctx.moveTo(52,k*3);ctx.lineTo(34,k*6);ctx.stroke()}
+  const hg=ctx.createLinearGradient(0,-14,0,14);hg.addColorStop(0,'#ffffff');hg.addColorStop(.5,'#cfdcec');hg.addColorStop(1,'#8497ad');
+  ctx.fillStyle=hg;ctx.beginPath();ctx.moveTo(66,0);ctx.quadraticCurveTo(88,-16,134,0);ctx.quadraticCurveTo(88,16,66,0);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='rgba(255,255,255,.85)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(70,0);ctx.lineTo(128,0);ctx.stroke()}
+ else if(p.kind==='glaive'){
+  ctx.scale(.9,.9);ctx.fillStyle='#5a3b24';ctx.fillRect(-120,-3,180,6);ctx.fillStyle='#d6b24a';ctx.fillRect(-124,-4,6,8);ctx.beginPath();ctx.arc(56,0,6,0,Math.PI*2);ctx.fill();
+  const bg=ctx.createLinearGradient(60,-40,130,8);bg.addColorStop(0,'#eafff4');bg.addColorStop(.6,'#a9d6bf');bg.addColorStop(1,'#6e9a86');
+  ctx.fillStyle=bg;ctx.beginPath();ctx.moveTo(56,4);ctx.bezierCurveTo(60,-18,92,-44,138,-36);ctx.bezierCurveTo(124,-22,118,-6,112,6);ctx.bezierCurveTo(96,14,74,14,56,4);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(62,-2);ctx.bezierCurveTo(70,-20,96,-36,132,-33);ctx.stroke()}
+ else{ // 왕룡검 대체 그림(스프라이트가 없을 때)
+  ctx.fillStyle='#4a3420';ctx.fillRect(-100,-5,50,10);ctx.fillStyle='#d6b24a';ctx.beginPath();ctx.ellipse(-48,0,7,22,0,0,Math.PI*2);ctx.fill();
+  const bg=ctx.createLinearGradient(0,-16,0,16);bg.addColorStop(0,'#fff');bg.addColorStop(.5,'#ffe9a8');bg.addColorStop(1,'#b8860b');
+  ctx.fillStyle=bg;ctx.beginPath();ctx.moveTo(-42,-14);ctx.lineTo(140,-8);ctx.lineTo(170,0);ctx.lineTo(140,8);ctx.lineTo(-42,14);ctx.closePath();ctx.fill()}
+ ctx.restore()}
+// 쉴드 잔량 막대(출전 디지몬 아래)
+const G27_drawR43=draw;
+draw=function(){G27_drawR43();if(state!=='playing')return;
+ let any=false;for(const c of party)if(c.g27Guard&&c.g27Guard.tap&&!c.dead){any=true;break}if(!any)return;
+ ctx.save();ctx.translate(W/2,H/2);ctx.scale(camera.zoom,camera.zoom);ctx.translate(-camera.x,-camera.y);
+ for(const c of party){const g=c.g27Guard;if(!g||!g.tap||c.dead)continue;const r=clamp(g.hp/g.max,0,1),tl=clamp(1-g.t/G27_RSH.T,0,1);
+  ctx.globalAlpha=.9;ctx.fillStyle='#16223a';ctx.fillRect(c.x-32,c.y+40,64,7);ctx.fillStyle=g.hp>0?'#ffd95a':'#555';ctx.fillRect(c.x-32,c.y+40,64*r,5);
+  ctx.fillStyle='#7ab8ff';ctx.fillRect(c.x-32,c.y+47,64*tl,2)}
+ ctx.restore()};
 // ---- cancel hooks ----
-const G27_swap=swap;swap=function(...a){const before=activeChar(),r=G27_swap(...a);if(before!==activeChar()){g27Cancel(before);g27CancelAll()}if(activeChar()?.g27Sword)g27EndSword(activeChar());return r};
+const G27_swap=swap;swap=function(...a){const before=activeChar(),tg=before&&before.g27Guard&&before.g27Guard.tap?before.g27Guard:null,r=G27_swap(...a);
+ if(before!==activeChar()){g27Cancel(before);g27CancelAll();const now=activeChar();
+  if(tg&&now&&now!==before&&!now.dead){ // 전개 중인 쉴드(남은 한도·시간)를 교체 디지몬에게 전달, 원래 시전자는 쿨다운 시작
+   if(!tg.xfer&&G27_LINE_R.includes(before.form))before.skillCd=tyrCooldown(before,G27_CD[g27Rank(before)]);
+   tg.xfer=true;now.g27Guard=tg}}
+ if(activeChar()?.g27Sword)g27EndSword(activeChar());return r};
 const G27_evolve=evolve;evolve=function(c,...a){if(c){g27Cancel(c);c.g27QBuff=null;c.g27Fly=null;if(c.g27Sword)g27EndSword(c)}const r=G27_evolve(c,...a);if(c)c.g27GRe=0;return r};
 const G27_init=initGame;
 initGame=function(...a){const r=G27_init(...a);g27Clock=0;g27Q=[];g27Mark=null;g27MarkPct=0;g27DefSet.clear();g27Held.clear();g27Pointer=null;g27Proj=[];g27Fliers=[];g27GaiaSet.clear();for(const p of party){p.g27Guard=p.g27Charge=p.g27Sword=p.g27Sum=p.g27QBuff=p.g27Fly=null;p.g27GRe=0}g27Fx=[];return r};
@@ -24896,7 +24960,7 @@ const G27_hudC=drawHud;drawHud=function(){G27_hudC();const c=activeChar(),e=$('#
 const G27_update=update;
 update=function(dt){
  const run=state==='playing'&&!paused&&!ultimateState&&!v111Evolution&&!stageReveal&&!reDialogue;
- if(party.some(c=>(c.g27Guard||c.g27Charge)&&(!mcAllowed(c)||c.dead)))g27CancelAll();
+ if(party.some(c=>((c.g27Guard&&!c.g27Guard.tap)||c.g27Charge)&&(!mcAllowed(c)||c.dead)))g27CancelAll();
  const wasUlt=!!ultimateState,r=G27_update(dt);
  if(wasUlt&&!ultimateState)for(const p of party)if(p.form==='gaiomon'&&p.mods?.ultResetE){p.g27GRe=0}
  if(run&&state==='playing'&&!paused&&!ultimateState)g27Step(dt);
@@ -24908,7 +24972,7 @@ function g27Step(dt){
  g27SwordBuffSync();
  if(party.some(p=>p.g27Guard))for(const e of enemies){if(e.dead)continue;if(!e.g27H||g27Clock-e.g27H.t>=.1){e.g27Old=e.g27H?{x:e.g27H.x,y:e.g27H.y,t:e.g27H.t}:null;e.g27H={x:e.x,y:e.y,t:g27Clock}}}
  for(const c of party){
-  if(c.g27Guard){c.g27Guard.t+=dt;if(c.g27Guard.t>=G27_GUARD_MAX)g27GuardDash(c)}
+  if(c.g27Guard){if(c.dead){c.g27Guard=null}else{c.g27Guard.t+=dt;if(c.g27Guard.t>=G27_RSH.T){if(G27_LINE_R.includes(c.form))g27GuardDash(c);else c.g27Guard=null}}}
   if(c.g27Charge)c.g27Charge.t=Math.min(G27_CHARGE_MAX,c.g27Charge.t+dt);
   if(c.g27Sword){c.g27Sword.t-=dt;if(c.g27Sword.t<=0||c.dead)g27EndSword(c)}
   if(c.g27Sum)g27SumTick(c,dt);
@@ -24947,7 +25011,7 @@ const G27_sprite=v106Sprite;
 v106Sprite=function(c,face){
  if(G27_HOLD.has(c?.form)&&ultimateState?.c!==c){
   const idle={image:imgs[c.form+'_right'],flip:face==='left'};
-  if(c.g27Guard||c.g27Charge)return v106Frame(c,'skill1',face)||idle;
+  if((c.g27Guard&&!(c.g27Guard.tap&&c.g27Guard.t>.35))||c.g27Charge)return v106Frame(c,'skill1',face)||idle;
   if(c.v106Action?.kind==='release'&&c.v106Action.t>0)return v106Frame(c,'skill2',face)||v106Frame(c,'skill1',face)||idle}
  return G27_sprite(c,face)};
 // ---- HC 계열 Q: 소환수 강화 / 브리가드라몬 카고드라몬 비행 ----
@@ -25023,13 +25087,13 @@ function g27FlyFx(id,x,y,a,speed,dist,len,delay=0){return g27FxAdd({id,x,y,a,len
 // Q 연출: 기존 피해 이벤트는 그대로, 시각만 이미지로. 성공하면 true(실패 시 기존 도형 사용)
 function g27QFx(c,q,u,d,o,sc,R){
  const f=c.form,A=d.a;let ok=false;
- if(f==='ryudamon'){for(let k=-2;k<=2;k++){const a=A+k*(q.arc/4);ok=g27FlyFx('ryudamon_q_katana',o.x,o.y-12,a,1100,q.r*sc,150*sc,Math.abs(k)*.02)||ok}}
- else if(f==='ginryumon'){ok=g27FlyFx('ginryumon_q_spear',o.x,o.y-12,A,2400,q.len*sc,300*sc)}
+ if(f==='ryudamon'){for(let k=-2;k<=2;k++){const a=A+k*(q.arc/4);ok=g27FlyFx('ryudamon_q_katana',o.x,o.y-12,a,1100,q.r*sc-75*sc,150*sc,Math.abs(k)*.02)||ok}} // v0.18.43: 중심 고정 스프라이트의 끝이 타격 반경(표시 범위)에 닿도록 이동 거리에서 길이/2를 뺀다
+ else if(f==='ginryumon'){ok=g27FlyFx('ginryumon_q_spear',o.x,o.y-12,A,2400,q.len*sc-150*sc,300*sc)}
  else if(f==='hisaryumon'){const at=u.target;ok=g27FxAdd({frames:G27_TORN,ms:G27_TORN_MS,x:at.x,y:at.y+30,a:0,hgt:R*1.7,ax:.5,ay:.91,t:.45,fade:1})}
- else if(f==='ouryumon'){const L=q.len*sc,w=q.w*sc;for(let k=0;k<7;k++){const dist=L*(k+.6)/7.6,lat=((k*37%5)-2)/2*w*.35,a=A+(((k*53)%7)-3)*.13;ok=g27FxAdd({id:'ouryumon_support_slash',x:o.x+d.x*dist-d.y*lat-Math.cos(a)*110,y:o.y+d.y*dist+d.x*lat-Math.sin(a)*110,a,len:300*Math.max(1,sc*.9),axb:0,ayb:.5,t:.15,delay:k*.045,fy:k%2?-1:1,fade:.5})||ok}}
+ else if(f==='ouryumon'){const L=q.len*sc,w=q.w*sc,len0=300*Math.max(1,sc*.9);for(let k=0;k<7;k++){const dist=Math.min(L*(k+.6)/7.6,L-len0+110),lat=((k*37%5)-2)/2*w*.35,a=A+(((k*53)%7)-3)*.13;ok=g27FxAdd({id:'ouryumon_support_slash',x:o.x+d.x*dist-d.y*lat-Math.cos(a)*110,y:o.y+d.y*dist+d.x*lat-Math.sin(a)*110,a,len:len0,axb:0,ayb:.5,t:.15,delay:k*.045,fy:k%2?-1:1,fade:.5})||ok}}
  else if(f==='gaiomon'){for(let k=0;k<8;k++){const a=k*Math.PI/4+.2*(k%2);ok=g27FxAdd({id:'gaiomon_q_slash',x:o.x+Math.cos(a)*50,y:o.y+Math.sin(a)*50-10,a,len:Math.min(400,R*.95),axb:0,ayb:.5,t:.26,delay:k*.04,fy:k%2?-1:1,fade:.45})||ok}}
- else if(f==='commandramon'){const L=q.len*sc;for(let k=0;k<6;k++)ok=g27FlyFx('commandramon_skill_bullet',o.x,o.y-12,A,L/.18,L,150*sc,k*.04)||ok}
- else if(f==='shieldramon'){const n=7;for(let k=0;k<n;k++){const a=A+(k-(n-1)/2)*(q.arc/(n-1));ok=g27FlyFx('sealsdramon_knife',o.x,o.y-12,a,q.r*sc/.28,q.r*sc,120*sc,(k%3)*.03)||ok}}
+ else if(f==='commandramon'){const L=q.len*sc;for(let k=0;k<6;k++)ok=g27FlyFx('commandramon_skill_bullet',o.x,o.y-12,A,L/.18,L-75*sc,150*sc,k*.04)||ok}
+ else if(f==='shieldramon'){const n=7;for(let k=0;k<n;k++){const a=A+(k-(n-1)/2)*(q.arc/(n-1));ok=g27FlyFx('sealsdramon_knife',o.x,o.y-12,a,q.r*sc/.28,q.r*sc-60*sc,120*sc,(k%3)*.03)||ok}}
  else if(f==='tankdramon'){const at=u.target;ok=g27FxOK(G27_BOOM[0]);g27Boom(at.x,at.y,R*.34,0,.4);for(let k=0;k<9;k++){const a=k*2.4,r0=R*(.35+((k*29)%5)/9);g27Boom(at.x+Math.cos(a)*r0,at.y+Math.sin(a)*r0,R*.17,.06*(k+1),.3)}}
  else if(f==='darkdramon'){const L=q.len*sc,w=q.w*sc,m=G27FXM.darkdramon_q_beam,hgt=w*1.3,natural=hgt*(m[4]-m[2])/(m[5]-m[3]);ok=g27FxAdd({id:'darkdramon_q_beam',x:o.x,y:o.y-12,a:A,hgt,fx:L/natural,axb:0,ayb:.5,t:.4,fade:.5})}
  return ok}
@@ -25041,11 +25105,11 @@ function g27Draw(){
  g27FxDrawList(true);
  if(g27Mark&&!g27Mark.dead&&c&&G27_CMSET.has(c.form)){const e=g27Mark,r=v101EnemyHitRadius(e)+6;ctx.strokeStyle='#ff5a5a';ctx.lineWidth=2.5;ctx.globalAlpha=.85;ctx.beginPath();ctx.arc(e.x,e.y,r,0,Math.PI*2);ctx.moveTo(e.x-r-6,e.y);ctx.lineTo(e.x-r+8,e.y);ctx.moveTo(e.x+r-8,e.y);ctx.lineTo(e.x+r+6,e.y);ctx.moveTo(e.x,e.y-r-6);ctx.lineTo(e.x,e.y-r+8);ctx.moveTo(e.x,e.y+r-8);ctx.lineTo(e.x,e.y+r+6);ctx.stroke()}
  for(const e of g27GaiaSet){const g=e.g27Gaia;if(!g)continue;const r=v101EnemyHitRadius(e)+10,mk=g27FxOK('gaiomon_debuff_mark');if(mk&&(g.t>.3||Math.floor(g27Clock*20)%2))g27FxBlit('gaiomon_debuff_mark',e.x,e.y-r*.3,0,{hgt:Math.max(40,r*1.5),alpha:.95});ctx.save();ctx.globalAlpha=.85;ctx.strokeStyle='#ff5a5a';ctx.lineWidth=3;ctx.beginPath();ctx.arc(e.x,e.y,r,-Math.PI/2,-Math.PI/2+Math.PI*2*clamp(g.t/G27_GAIA.t,0,1));ctx.stroke();if(!mk){ctx.globalAlpha=.25+.2*Math.sin(g27Clock*14);ctx.fillStyle='#ff5a5a';ctx.beginPath();ctx.arc(e.x,e.y,r-4,0,Math.PI*2);ctx.fill()}ctx.restore()}
- for(const p of g27Proj){const a=Math.atan2(p.dy,p.dx);if(p.img&&g27FxOK(p.img)){g27FxBlit(p.img,p.x,p.y,a,p.lk?{len:p.r*p.lk,axb:.6,ayb:.5}:{hgt:p.r*p.hk,axb:.6,ayb:.5});continue}const L=Math.max(70,p.r*2.6);ctx.save();ctx.translate(p.x,p.y);ctx.rotate(a);ctx.globalAlpha=.35;ctx.fillStyle=p.color;ctx.fillRect(-L*1.6,-p.r*.45,L*1.6,p.r*.9);ctx.globalAlpha=.95;ctx.beginPath();ctx.ellipse(0,0,L*.45,p.r*.62,0,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(L*.08,0,L*.2,p.r*.3,0,0,Math.PI*2);ctx.fill();ctx.restore()}
+ for(const p of g27Proj){const a=Math.atan2(p.dy,p.dx);if(p.kind){g27DrawRyu(p,a);continue}if(p.img&&g27FxOK(p.img)){g27FxBlit(p.img,p.x,p.y,a,p.lk?{len:p.r*p.lk,axb:.6,ayb:.5}:{hgt:p.r*p.hk,axb:.6,ayb:.5});continue}const L=Math.max(70,p.r*2.6);ctx.save();ctx.translate(p.x,p.y);ctx.rotate(a);ctx.globalAlpha=.35;ctx.fillStyle=p.color;ctx.fillRect(-L*1.6,-p.r*.45,L*1.6,p.r*.9);ctx.globalAlpha=.95;ctx.beginPath();ctx.ellipse(0,0,L*.45,p.r*.62,0,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(L*.08,0,L*.2,p.r*.3,0,0,Math.PI*2);ctx.fill();ctx.restore()}
  for(const f of g27Fliers){const im=imgs.cargodramon_right,s=(charDefs.cargodramon?.scale||.6)*256;ctx.save();ctx.globalAlpha=.95;ctx.translate(f.x,f.y);if(f.dx<0)ctx.scale(-1,1);if(im?.complete&&im.naturalWidth)ctx.drawImage(im,-s/2,-s/2,s,s);else{ctx.fillStyle='#8fb4e8';ctx.beginPath();ctx.arc(0,0,30,0,Math.PI*2);ctx.fill()}ctx.restore()}
  for(const p of party){
   if(p.dead)continue;
-  if(p.g27Guard&&g27FxOK('ryu_guard')){const a=Math.atan2(mouse.y-p.y,mouse.x-p.x),op=clamp(p.g27Guard.t/.08,.4,1),fl=g27Clock-p.g27Guard.lastDR<.12;g27FxBlit('ryu_guard',p.x+Math.cos(a)*46,p.y-14+Math.sin(a)*34,0,{hgt:g27VisH(p)*1.2*op,ax:.5,ay:.5,alpha:fl?1:.82+.1*Math.sin(g27Clock*9)})}
+  if(p.g27Guard&&g27FxOK('ryu_guard')){const a=Math.atan2(mouse.y-p.y,mouse.x-p.x),op=clamp(p.g27Guard.t/.08,.4,1),fl=g27Clock-p.g27Guard.lastDR<.12;g27FxBlit('ryu_guard',p.x+Math.cos(a)*46,p.y-14+Math.sin(a)*34,0,{hgt:g27VisH(p)*1.2*op,ax:.5,ay:.5,alpha:(fl?1:.82+.1*Math.sin(g27Clock*9))*(p.g27Guard.hp>0?1:.3)})}
   else if(p.g27Guard){const a=Math.atan2(mouse.y-p.y,mouse.x-p.x),pr=(p.g27Guard.t<.3?.6:1);ctx.globalAlpha=.55*pr;ctx.strokeStyle='#ffd8a0';ctx.lineWidth=7;ctx.beginPath();ctx.arc(p.x,p.y-12,54,a-1.1,a+1.1);ctx.stroke();ctx.globalAlpha=.25;ctx.fillStyle='#ffd8a0';ctx.beginPath();ctx.arc(p.x,p.y-12,54,a-1.1,a+1.1);ctx.lineTo(p.x,p.y-12);ctx.fill()}
   if(p.g27Charge&&p===c){const a=Math.atan2(mouse.y-p.y,mouse.x-p.x),cr=clamp(p.g27Charge.t/G27_CHARGE_MAX,0,1);ctx.globalAlpha=.25+.4*cr;ctx.strokeStyle=cr>=1?'#ffe27a':'#9fc7ff';ctx.lineWidth=4+8*cr;ctx.beginPath();ctx.moveTo(p.x,p.y-12);ctx.lineTo(p.x+Math.cos(a)*(120+500*cr),p.y-12+Math.sin(a)*(120+500*cr));ctx.stroke();ctx.globalAlpha=.9;ctx.fillStyle='#16223a';ctx.fillRect(p.x-30,p.y+30,60,6);ctx.fillStyle=cr>=1?'#ffe27a':'#7ab8ff';ctx.fillRect(p.x-30,p.y+30,60*cr,6)}
   if(p.g27Sword&&c&&p!==c&&g27FxOK('ouryumon_weapon')){/* 지원참격 모드: 오류우몬 본체가 검 이미지로 대체(drawChar 래퍼) */}
